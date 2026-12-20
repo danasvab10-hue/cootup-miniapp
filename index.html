@@ -9,7 +9,7 @@
     :root {
       --bg: #120822;
       --bg-grad: radial-gradient(circle at 50% 0%, #38145d 0%, #1a0b30 48%, #0e061a 100%);
-      --card: rgba(25, 13, 46, 0.88);
+      --card: rgba(25, 13, 46, 0.9);
       --card-border: rgba(168, 112, 255, 0.34);
       --text: #f7f4ff;
       --muted: #b7a8d9;
@@ -29,7 +29,7 @@
       background: var(--bg-grad);
       display: flex;
       justify-content: center;
-      padding: 12px 12px 86px;
+      padding: 12px 12px 88px;
       overflow-x: hidden;
     }
 
@@ -87,7 +87,7 @@
 
     .stage {
       position: relative;
-      height: 310px;
+      height: 295px;
       border-radius: 22px;
       overflow: hidden;
       border: 1px solid var(--card-border);
@@ -143,6 +143,46 @@
       font-weight: 700;
       color: #d8c8f5;
     }
+
+    /* История иксов */
+    .hist-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hist-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .hist-list {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hist-list::-webkit-scrollbar { display: none; }
+    .x-pill {
+      flex: 0 0 auto;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(14, 7, 29, 0.9);
+      border: 1px solid rgba(168, 112, 255, 0.25);
+      font-variant-numeric: tabular-nums;
+    }
+    .x-pill.low { color: var(--red); }
+    .x-pill.mid { color: #d8c8f5; }
+    .x-pill.high { color: var(--green); }
 
     .bet-panel {
       background: var(--card);
@@ -209,6 +249,94 @@
       cursor: not-allowed;
     }
 
+    /* Магазин звёзд (без GRAM и без подарков) */
+    .shop-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .shop-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .shop-title { font-size: 22px; font-weight: 950; }
+    .shop-sub { font-size: 12px; color: var(--muted); }
+    .stars-tab-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(124, 58, 237, 0.28);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 900;
+      width: fit-content;
+    }
+    .amount-box {
+      background: rgba(11, 5, 24, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .amount-num {
+      font-size: 34px;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #8b5cf6;
+      cursor: pointer;
+    }
+    .slider-marks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .pack-btn {
+      border: 1px solid rgba(168, 112, 255, 0.28);
+      background: rgba(34, 17, 66, 0.9);
+      color: #fff;
+      border-radius: 14px;
+      padding: 12px 6px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .pack-btn.active {
+      border-color: var(--gold);
+      background: rgba(124, 58, 237, 0.35);
+    }
+    .promo-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .promo-btn {
+      border: 1px solid var(--card-border);
+      background: rgba(54, 28, 104, 0.95);
+      color: #fff;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
     .info-card {
       background: var(--card);
       border: 1px solid var(--card-border);
@@ -323,6 +451,14 @@
         </div>
       </div>
 
+      <div class="hist-card">
+        <div class="hist-head">
+          <span>История иксов</span>
+          <span id="roundTag">Раунд #—</span>
+        </div>
+        <div id="histList" class="hist-list"></div>
+      </div>
+
       <div class="bet-panel">
         <input id="betInp" class="bet-inp" type="number" min="1" value="50" />
         <div class="quick-grid">
@@ -336,15 +472,59 @@
     </section>
 
     <section id="view-stars" class="tab-view">
-      <div class="info-card">
-        <div style="font-weight:900;font-size:16px;">⭐ Звёзды и пополнение</div>
-        <div style="color:var(--muted);font-size:13px;">Быстрое пополнение баланса для тестов:</div>
-        <div class="quick-grid">
-          <button class="q-btn" type="button" data-add="1000">+1K</button>
-          <button class="q-btn" type="button" data-add="10000">+10K</button>
-          <button class="q-btn" type="button" data-add="100000">+100K</button>
-          <button class="q-btn" type="button" data-add="500000">+500K</button>
+      <div class="shop-card">
+        <div class="shop-top">
+          <div>
+            <div class="shop-title">Пополнить</div>
+            <div class="shop-sub">Звёзды Telegram • оплата без карт и кошельков</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="bal-label">БАЛАНС</div>
+            <div style="font-weight:950;"><span id="shopBal">3035772</span> ⭐</div>
+          </div>
         </div>
+
+        <div class="stars-tab-pill">⭐ Звёзды</div>
+
+        <div class="amount-box">
+          <div class="bal-label">AMOUNT IN STARS</div>
+          <div id="shopAmountNum" class="amount-num">2 000 ⭐</div>
+          <div class="shop-sub">Любая сумма от 1 до 10 000 ⭐</div>
+        </div>
+
+        <div class="slider-wrap">
+          <input id="shopSlider" type="range" min="1" max="10000" value="2000" />
+          <div class="slider-marks">
+            <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="bal-label">Быстрый выбор суммы</div>
+          <button id="customizeBtn" class="back-btn" type="button">✎ Customize</button>
+        </div>
+
+        <div class="shop-grid">
+          <button class="pack-btn" type="button" data-pack="100">100 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="250">250 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="500">500 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="1000">1 000 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="2500">2 500 ⭐</button>
+          <button class="pack-btn active" type="button" data-pack="5000">5 000 ⭐</button>
+        </div>
+
+        <div class="promo-row">
+          <input id="promoInp" class="bet-inp" type="text" placeholder="Введите промокод" style="font-size:15px;padding:10px 12px;" />
+          <button id="promoBtn" class="promo-btn" type="button">Применить</button>
+        </div>
+
+        <div class="info-row" style="font-size:13px;color:var(--muted);">
+          <span>Вы получите примерно</span>
+          <strong id="promoOut" style="color:#fff;">2 000 ⭐</strong>
+        </div>
+
+        <button id="payStarsBtn" class="main-btn" type="button">Оплатить 2 000 ⭐</button>
+        <div id="shopStatus" class="shop-sub" style="text-align:center;"></div>
       </div>
     </section>
 
@@ -385,13 +565,18 @@
     let level = Number(localStorage.getItem("cootup_lvl") ?? 25);
     let played = Number(localStorage.getItem("cootup_played") ?? 0);
     let burnedTotal = Number(localStorage.getItem("cootup_burned") ?? 0);
+    let xHistory = JSON.parse(localStorage.getItem("cootup_x_hist") || "[]");
+    if (!Array.isArray(xHistory)) xHistory = [];
     if (!Number.isFinite(balance) || balance < 0) balance = 500;
     if (!Number.isFinite(level) || level < 1) level = 1;
 
     const balVal = document.getElementById("balVal");
+    const shopBal = document.getElementById("shopBal");
     const lvlVal = document.getElementById("lvlVal");
     const lvlInfo = document.getElementById("lvlInfo");
     const syncVal = document.getElementById("syncVal");
+    const roundTag = document.getElementById("roundTag");
+    const histList = document.getElementById("histList");
     const stage = document.getElementById("stage");
     const rocket = document.getElementById("rocket");
     const fx = document.getElementById("fx");
@@ -400,6 +585,9 @@
     const subEl = document.getElementById("sub");
     const betInp = document.getElementById("betInp");
     const actBtn = document.getElementById("actBtn");
+
+    let shopAmount = 2000;
+    let promoBonus = 0;
 
     let live = {
       online: false, round_id: 0, phase: "countdown",
@@ -411,8 +599,42 @@
     let queuedBet = 0, queuedRound = 0;
     let activeBet = 0, activeRound = 0;
     let cashedRound = 0, burnedRound = 0;
-    let lastRound = 0, lastPhase = "", boomRound = 0;
+    let lastRound = 0, lastPhase = "", boomRound = 0, recordedCrashRound = 0;
     let currentMult = 1.0, particles = [], shake = 0;
+
+    function fmtNum(n) {
+      return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function renderHistory(items) {
+      const src = (Array.isArray(items) && items.length ? items : xHistory).slice(0, 14);
+      histList.innerHTML = src.map((raw) => {
+        const txt = String(raw).endsWith("x") ? String(raw) : `${Number(raw).toFixed(2)}x`;
+        const val = parseFloat(txt);
+        const cls = val < 1.5 ? "low" : val < 3 ? "mid" : "high";
+        return `<span class="x-pill ${cls}">${txt}</span>`;
+      }).join("");
+    }
+
+    function pushHistory(val) {
+      const label = `${Number(val).toFixed(2)}x`;
+      if (xHistory[0] === label) return;
+      xHistory.unshift(label);
+      xHistory = xHistory.slice(0, 16);
+      localStorage.setItem("cootup_x_hist", JSON.stringify(xHistory));
+      renderHistory();
+    }
+
+    function syncShopUI() {
+      const total = shopAmount + promoBonus;
+      document.getElementById("shopAmountNum").textContent = `${fmtNum(shopAmount)} ⭐`;
+      document.getElementById("promoOut").textContent = `${fmtNum(total)} ⭐`;
+      document.getElementById("payStarsBtn").textContent = `Оплатить ${fmtNum(shopAmount)} ⭐`;
+      document.getElementById("shopSlider").value = String(Math.min(10000, Math.max(1, shopAmount)));
+      document.querySelectorAll(".pack-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.pack) === shopAmount);
+      });
+    }
 
     function saveState() {
       localStorage.setItem("cootup_score", String(Math.floor(balance)));
@@ -420,6 +642,7 @@
       localStorage.setItem("cootup_played", String(played));
       localStorage.setItem("cootup_burned", String(burnedTotal));
       balVal.textContent = String(Math.floor(balance));
+      shopBal.textContent = fmtNum(balance);
       lvlVal.textContent = String(level);
       lvlInfo.textContent = String(level);
       document.getElementById("playedVal").textContent = String(played);
@@ -555,6 +778,8 @@
         };
         syncVal.textContent = `LIVE #${live.round_id}`;
         syncVal.classList.add("ok");
+        roundTag.textContent = `Раунд #${live.round_id}`;
+        if (Array.isArray(d.history) && d.history.length) renderHistory(d.history);
         syncRound(live.round_id, live.phase);
       } catch (_) {
         live.online = false;
@@ -605,6 +830,10 @@
         subEl.textContent = burnedRound === rid ? `Сгорело • КД через ${boomLeft.toFixed(1)}с` : `Взрыв • КД через ${boomLeft.toFixed(1)}с`;
         rocket.classList.add("hide");
         if (boomRound !== rid) { boomRound = rid; boom(rect.width * 0.65, rect.height * 0.35); }
+        if (recordedCrashRound !== rid && rid > 0) {
+          recordedCrashRound = rid;
+          pushHistory(live.crash_at);
+        }
       }
 
       syncBtn(ph, rid, leftSec);
@@ -629,12 +858,53 @@
 
     document.querySelectorAll(".q-btn[data-b]").forEach((b) => b.addEventListener("click", () => { betInp.value = b.dataset.b; }));
     document.getElementById("halfBtn").addEventListener("click", () => { betInp.value = String(Math.max(1, Math.floor(balance / 2))); });
-    document.querySelectorAll(".q-btn[data-add]").forEach((b) => b.addEventListener("click", () => { balance += Number(b.dataset.add) || 0; saveState(); }));
     document.getElementById("lvlUpBtn").addEventListener("click", () => { level += 1; saveState(); });
     document.getElementById("resetBtn").addEventListener("click", () => { balance = 500; queuedBet = 0; activeBet = 0; saveState(); });
 
+    // Магазин звёзд
+    document.getElementById("shopSlider").addEventListener("input", (e) => {
+      shopAmount = Math.min(10000, Math.max(1, Number(e.target.value) || 1));
+      syncShopUI();
+    });
+    document.querySelectorAll(".pack-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        shopAmount = Number(b.dataset.pack) || 100;
+        syncShopUI();
+      });
+    });
+    document.getElementById("customizeBtn").addEventListener("click", () => {
+      const val = Number(prompt("Введите сумму звёзд (1–10000):", String(shopAmount)));
+      if (Number.isFinite(val) && val >= 1 && val <= 10000) {
+        shopAmount = Math.floor(val);
+        syncShopUI();
+      }
+    });
+    document.getElementById("promoBtn").addEventListener("click", () => {
+      const code = document.getElementById("promoInp").value.trim().toUpperCase();
+      promoBonus = (code === "COOTUP" || code === "START") ? 500 : 0;
+      document.getElementById("shopStatus").textContent = promoBonus
+        ? `Промокод применён: +${promoBonus} ⭐`
+        : "Промокод не найден (попробуй COOTUP)";
+      syncShopUI();
+    });
+    document.getElementById("payStarsBtn").addEventListener("click", () => {
+      const addTotal = shopAmount + promoBonus;
+      balance += addTotal;
+      promoBonus = 0;
+      document.getElementById("promoInp").value = "";
+      document.getElementById("shopStatus").textContent = `Зачислено +${fmtNum(addTotal)} ⭐`;
+      saveState();
+      syncShopUI();
+    });
+
     window.addEventListener("resize", resizeFx);
-    saveState(); resizeFx(); poll(); setInterval(poll, 400); requestAnimationFrame(frame);
+    saveState();
+    syncShopUI();
+    renderHistory();
+    resizeFx();
+    poll();
+    setInterval(poll, 400);
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
