@@ -7,13 +7,11 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #0c0e1c);
-      --card: var(--tg-theme-secondary-bg-color, #161932);
-      --text: var(--tg-theme-text-color, #f4f6ff);
-      --muted: var(--tg-theme-hint-color, #959cc2);
-      --accent: var(--tg-theme-button-color, #7c6cff);
-      --accent-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(148, 156, 255, 0.16);
+      --bg: #070514;
+      --card: rgba(24, 18, 56, 0.78);
+      --text: #f5f6ff;
+      --muted: #a3a8d6;
+      --border: rgba(173, 120, 255, 0.35);
     }
 
     * {
@@ -25,13 +23,16 @@
       margin: 0;
       min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(124, 108, 255, 0.25), transparent 55%),
-        var(--bg);
       color: var(--text);
+      background:
+        radial-gradient(circle at 75% 12%, rgba(255, 45, 166, 0.28), transparent 45%),
+        radial-gradient(circle at 20% 35%, rgba(110, 56, 255, 0.35), transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(145, 60, 255, 0.25), transparent 55%),
+        var(--bg);
       display: flex;
       justify-content: center;
-      padding: 16px 16px 96px;
+      padding: 14px 14px 98px;
+      overflow-x: hidden;
     }
 
     .app {
@@ -39,324 +40,253 @@
       max-width: 420px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .hidden {
       display: none !important;
     }
 
-    /* Игра */
-    .stats {
+    /* Верхняя панель баланса */
+    .top-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+      position: sticky;
+      top: 8px;
+      z-index: 15;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .stat-pill {
+      background: rgba(19, 14, 46, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(198, 122, 255, 0.38);
       border-radius: 18px;
-      padding: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    .card-label {
-      font-size: 12px;
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 4px;
+      font-weight: 700;
     }
 
-    .card-value {
-      font-size: 24px;
+    .stat-val {
+      font-size: 20px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    /* Неоновые кнопки меню в разделе Игра */
+    .neon-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .neon-btn {
+      width: 100%;
+      min-height: 112px;
+      border: 2px solid rgba(235, 175, 255, 0.72);
+      border-radius: 999px;
+      padding: 18px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 18px;
+      cursor: pointer;
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: linear-gradient(95deg, #ff1e9e 0%, #9d3cff 48%, #3c5cff 100%);
+      box-shadow:
+        0 0 24px rgba(255, 30, 158, 0.45),
+        0 0 38px rgba(92, 92, 255, 0.35),
+        inset 0 2px 10px rgba(255, 255, 255, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .neon-btn.alt {
+      background: linear-gradient(95deg, #c9189a 0%, #6d28ff 52%, #2946ff 100%);
+    }
+
+    .neon-btn:active {
+      transform: scale(0.97);
+      filter: brightness(1.08);
+    }
+
+    .neon-icon {
+      font-size: 42px;
+      line-height: 1;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Внутренние экраны Апгрейд / Ракета */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .back-btn {
+      border: 1px solid var(--border);
+      background: rgba(29, 22, 66, 0.9);
+      color: #fff;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sub-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
     }
 
     .launch-stage {
       position: relative;
-      height: 220px;
-      border-radius: 22px;
+      height: 310px;
+      border-radius: 26px;
       overflow: hidden;
-      background: linear-gradient(180deg, #090d1d 0%, #192042 100%);
       border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 65%, rgba(164, 70, 255, 0.35), transparent 60%),
+        linear-gradient(180deg, #070515 0%, #17103a 100%);
       display: grid;
       place-items: center;
-      margin-top: 12px;
     }
 
     .rocket-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-      animation: rocket-idle 2.4s ease-in-out infinite;
       cursor: pointer;
+      transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      animation: rocket-idle 2.4s ease-in-out infinite;
     }
 
-    .rocket-emoji {
-      font-size: 66px;
+    .rocket-art {
+      font-size: 96px;
       line-height: 1;
-      filter: drop-shadow(0 10px 20px rgba(124, 108, 255, 0.35));
+      filter: drop-shadow(0 12px 28px rgba(255, 65, 165, 0.45));
     }
 
     .flame {
-      width: 16px;
-      height: 24px;
-      margin-top: -6px;
-      border-radius: 0 0 14px 14px;
-      background: linear-gradient(180deg, #fff3a1 0%, #ff8a00 55%, #ff2e55 100%);
-      transition: transform 0.2s ease, height 0.2s ease;
+      width: 24px;
+      height: 38px;
+      margin-top: -12px;
+      border-radius: 0 0 18px 18px;
+      background: linear-gradient(180deg, #fff5b8 0%, #ff9900 55%, #ff2a5f 100%);
+      box-shadow: 0 0 22px rgba(255, 120, 30, 0.85);
+      transition: height 0.2s ease, transform 0.2s ease;
     }
 
     .rocket-wrap.launching {
       animation: none;
-      transform: translateY(-280px) scale(1.06);
+      transform: translateY(-340px) scale(1.12);
     }
 
     .rocket-wrap.launching .flame {
-      height: 76px;
-      transform: scaleX(1.35);
+      height: 115px;
+      transform: scaleX(1.45);
     }
 
     @keyframes rocket-idle {
-      0%, 100% { transform: translateY(0) rotate(-1deg); }
-      50% { transform: translateY(-10px) rotate(1deg); }
+      0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+      50% { transform: translateY(-12px) rotate(1.5deg); }
     }
 
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .btn {
+    .action-btn {
       width: 100%;
       border: 0;
-      border-radius: 16px;
-      padding: 14px 16px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-    }
-
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), #5e7bff);
-      color: var(--accent-text);
-    }
-
-    .btn-secondary {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    /* Звёзды */
-    .stars-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .stars-title {
-      margin: 0;
-      font-size: 26px;
-      font-weight: 800;
-    }
-
-    .stars-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .stars-balance-box { text-align: right; }
-    .stars-balance-label {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
-
-    .stars-balance-val {
-      font-size: 18px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stars-panel {
-      background: linear-gradient(180deg, rgba(48, 44, 102, 0.78), rgba(20, 22, 50, 0.94));
-      border: 1px solid rgba(148, 156, 255, 0.24);
-      border-radius: 24px;
-      padding: 16px;
-      box-shadow: 0 18px 40px rgba(6, 8, 22, 0.45);
-    }
-
-    .amount-box {
-      background: rgba(12, 14, 34, 0.8);
-      border: 1px solid rgba(148, 156, 255, 0.2);
-      border-radius: 20px;
-      padding: 20px 14px;
-      text-align: center;
-    }
-
-    .amount-caption {
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .amount-big {
-      font-size: 38px;
-      font-weight: 800;
-      margin: 6px 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .amount-hint {
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .slider-wrap { margin-top: 16px; }
-    #starsSlider {
-      width: 100%;
-      accent-color: #8f82ff;
-      cursor: pointer;
-    }
-
-    .slider-marks {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .quick-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 18px;
-      margin-bottom: 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .customize-btn {
-      border: 1px solid rgba(148, 156, 255, 0.28);
-      background: rgba(124, 108, 255, 0.22);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .custom-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .custom-row input {
-      flex: 1;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 156, 255, 0.3);
-      background: rgba(12, 14, 34, 0.85);
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 14px;
-    }
-
-    .apply-btn {
-      border: 0;
-      border-radius: 12px;
-      padding: 0 16px;
-      background: #7c6cff;
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .preset-btn {
-      border: 1px solid rgba(148, 156, 255, 0.2);
-      background: rgba(24, 26, 62, 0.85);
-      color: var(--text);
-      border-radius: 14px;
-      padding: 12px 6px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .preset-btn:active { transform: scale(0.96); }
-    .preset-btn.active {
-      background: rgba(124, 108, 255, 0.32);
-      border-color: #a398ff;
-    }
-
-    .summary-box {
-      margin-top: 14px;
-      background: rgba(12, 14, 34, 0.72);
-      border: 1px solid rgba(148, 156, 255, 0.18);
       border-radius: 18px;
-      padding: 12px;
-    }
-
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .summary-row strong {
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .pay-btn {
-      width: 100%;
-      border: 0;
-      border-radius: 16px;
-      padding: 15px 16px;
-      font-size: 16px;
+      padding: 15px 18px;
+      font-size: 17px;
       font-weight: 800;
       color: #fff;
-      background: linear-gradient(90deg, #7f73ff 0%, #9d8eff 100%);
-      box-shadow: 0 10px 24px rgba(127, 115, 255, 0.35);
+      background: linear-gradient(90deg, #ff2aa1 0%, #7d4cff 100%);
+      box-shadow: 0 10px 26px rgba(138, 66, 255, 0.4);
       cursor: pointer;
     }
 
-    .pay-btn:active { transform: scale(0.98); }
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
-    /* Пустые заглушки */
-    .empty-tab {
-      min-height: 280px;
-      border: 1px dashed rgba(148, 156, 255, 0.24);
-      border-radius: 22px;
-      background: rgba(22, 25, 50, 0.55);
+    .empty-box {
+      min-height: 290px;
+      border: 1px dashed rgba(198, 122, 255, 0.4);
+      border-radius: 24px;
+      background: var(--card);
       display: grid;
       place-items: center;
       text-align: center;
       padding: 24px;
       color: var(--muted);
+    }
+
+    /* Вкладка Звёзды */
+    .stars-panel {
+      background: linear-gradient(180deg, rgba(48, 44, 102, 0.82), rgba(20, 22, 50, 0.95));
+      border: 1px solid rgba(148, 156, 255, 0.28);
+      border-radius: 24px;
+      padding: 16px;
+    }
+
+    .amount-box {
+      background: rgba(12, 14, 34, 0.82);
+      border: 1px solid rgba(148, 156, 255, 0.22);
+      border-radius: 20px;
+      padding: 18px 14px;
+      text-align: center;
+    }
+
+    .amount-caption { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
+    .amount-big { font-size: 36px; font-weight: 800; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .amount-hint { font-size: 12px; color: var(--muted); }
+
+    #starsSlider { width: 100%; margin-top: 14px; accent-color: #9687ff; cursor: pointer; }
+    .slider-marks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+    .quick-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 14px 0 10px; font-size: 14px; font-weight: 700;
+    }
+
+    .customize-btn {
+      border: 1px solid rgba(148, 156, 255, 0.35);
+      background: rgba(124, 108, 255, 0.24);
+      color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+
+    .custom-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .custom-row input {
+      flex: 1; border-radius: 12px; border: 1px solid rgba(148, 156, 255, 0.35);
+      background: rgba(12, 14, 34, 0.9); color: #fff; padding: 10px 12px; font-size: 14px;
+    }
+    .apply-btn { border: 0; border-radius: 12px; padding: 0 16px; background: #7c6cff; color: #fff; font-weight: 700; cursor: pointer; }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preset-btn {
+      border: 1px solid rgba(148, 156, 255, 0.24); background: rgba(24, 26, 62, 0.9);
+      color: #fff; border-radius: 14px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .preset-btn.active { background: rgba(124, 108, 255, 0.35); border-color: #b4a9ff; }
+
+    .pay-btn {
+      width: 100%; margin-top: 14px; border: 0; border-radius: 16px; padding: 15px;
+      font-size: 16px; font-weight: 800; color: #fff;
+      background: linear-gradient(90deg, #7f73ff 0%, #a494ff 100%); cursor: pointer;
     }
 
     /* Нижнее меню */
@@ -365,85 +295,93 @@
       left: 50%;
       bottom: 12px;
       transform: translateX(-50%);
-      width: calc(100% - 32px);
+      width: calc(100% - 28px);
       max-width: 420px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       padding: 6px;
-      border-radius: 20px;
-      background: rgba(16, 19, 38, 0.94);
-      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      background: rgba(15, 11, 38, 0.94);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      z-index: 20;
+      z-index: 25;
     }
 
     .nav-btn {
-      border: 0;
-      border-radius: 14px;
-      background: transparent;
-      color: var(--muted);
-      padding: 10px 4px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      border: 0; border-radius: 16px; background: transparent; color: var(--muted);
+      padding: 9px 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
 
-    .nav-btn:active { transform: scale(0.95); }
-    .nav-btn.active {
-      background: rgba(124, 108, 255, 0.24);
-      color: var(--text);
-    }
+    .nav-btn.active { background: #5a2cff; color: #fff; }
   </style>
 </head>
 <body>
   <main class="app">
-    <!-- Вкладка 1: Игра -->
+    <!-- Верхний баланс (всегда виден) -->
+    <header class="top-bar">
+      <div class="stat-pill">
+        <div class="stat-label">Баланс</div>
+        <div id="score" class="stat-val">0</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-label">Уровень</div>
+        <div id="lvl" class="stat-val">1</div>
+      </div>
+    </header>
+
+    <!-- Вкладка 1: Игра (главное меню с кнопками) -->
     <section id="tab-game">
-      <div class="stats">
-        <div class="card">
-          <div class="card-label">Баланс</div>
-          <div id="score" class="card-value">0</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Уровень</div>
-          <div id="lvl" class="card-value">1</div>
+      <div class="neon-menu">
+        <button id="openUpgradeBtn" class="neon-btn" type="button">
+          <span class="neon-icon">📈</span>
+          <span>Апгрейд</span>
+        </button>
+        <button id="openRocketBtn" class="neon-btn alt" type="button">
+          <span class="neon-icon">🚀</span>
+          <span>Ракета</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Подэкран: Апгрейд (пока пустой) -->
+    <section id="screen-upgrade" class="hidden">
+      <div class="sub-header">
+        <button id="backFromUpgrade" class="back-btn" type="button">← Назад</button>
+        <h2 class="sub-title">Апгрейд</h2>
+        <span style="width: 68px;"></span>
+      </div>
+      <div class="empty-box" style="margin-top: 12px;">
+        <div>
+          <div style="font-size: 20px; color: #fff; margin-bottom: 6px;">Пока пусто</div>
+          <div>Сюда позже добавим карточки прокачки.</div>
         </div>
       </div>
+    </section>
 
-      <div class="launch-stage">
+    <!-- Подэкран: Ракета -->
+    <section id="screen-rocket" class="hidden">
+      <div class="sub-header">
+        <button id="backFromRocket" class="back-btn" type="button">← Назад</button>
+        <h2 class="sub-title">Ракета</h2>
+        <span style="width: 68px;"></span>
+      </div>
+
+      <div class="launch-stage" style="margin-top: 12px;">
         <div id="rocketWrap" class="rocket-wrap">
-          <div class="rocket-emoji">🚀</div>
+          <div class="rocket-art">🚀</div>
           <div class="flame"></div>
         </div>
       </div>
 
-      <div class="actions">
-        <button id="upgradeBtn" class="btn btn-primary" type="button">
-          Апгрейд (цена: <span id="cost">10</span>)
-        </button>
-        <button id="rocketBtn" class="btn btn-secondary" type="button">Ракета</button>
-      </div>
+      <button id="launchRocketBtn" class="action-btn" type="button" style="margin-top: 12px;">
+        Запустить ракету
+      </button>
     </section>
 
-    <!-- Вкладка 2: Звёзды -->
+    <!-- Вкладка 2: Звёзды (без GRAM, подарков и промокода) -->
     <section id="tab-stars" class="hidden">
-      <div class="stars-top">
-        <div>
-          <h2 class="stars-title">Пополнить</h2>
-          <div class="stars-sub">Звёзды Telegram — оплата без карт и кошельков</div>
-        </div>
-        <div class="stars-balance-box">
-          <div class="stars-balance-label">БАЛАНС</div>
-          <div class="stars-balance-val"><span id="starsBalance">0</span> ⭐</div>
-        </div>
-      </div>
-
       <div class="stars-panel">
         <div class="amount-box">
           <div class="amount-caption">AMOUNT IN STARS</div>
@@ -451,21 +389,19 @@
           <div class="amount-hint">Любая сумма от 1 до 10 000 ⭐</div>
         </div>
 
-        <div class="slider-wrap">
-          <input id="starsSlider" type="range" min="0" max="1000" value="750" />
-          <div class="slider-marks">
-            <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
-          </div>
+        <input id="starsSlider" type="range" min="0" max="1000" value="750" />
+        <div class="slider-marks">
+          <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
         </div>
 
         <div class="quick-head">
           <span>Быстрый выбор суммы</span>
-          <button id="starsCustomizeBtn" type="button" class="customize-btn">✎ Customize</button>
+          <button id="starsCustomizeBtn" class="customize-btn" type="button">✎ Customize</button>
         </div>
 
         <div id="customAmountRow" class="custom-row hidden">
           <input id="starsCustomInput" type="number" min="1" max="10000" placeholder="1 – 10000" />
-          <button id="starsApplyCustom" type="button" class="apply-btn">Ок</button>
+          <button id="starsApplyCustom" class="apply-btn" type="button">Ок</button>
         </div>
 
         <div class="preset-grid">
@@ -477,34 +413,28 @@
           <button type="button" class="preset-btn" data-val="5000">5 000 ⭐</button>
         </div>
 
-        <div class="summary-box">
-          <div class="summary-row">
-            <span>Вы получите примерно</span>
-            <strong id="starsReceiveText">2 000 ⭐</strong>
-          </div>
-          <button id="starsPayBtn" type="button" class="pay-btn">
-            Оплатить <span id="starsPayAmount">2 000</span> ⭐
-          </button>
-        </div>
+        <button id="starsPayBtn" class="pay-btn" type="button">
+          Оплатить <span id="starsPayAmount">2 000</span> ⭐
+        </button>
       </div>
     </section>
 
     <!-- Вкладка 3: Слот 3 -->
     <section id="tab-custom1" class="hidden">
-      <div class="empty-tab">
+      <div class="empty-box">
         <div>
-          <div style="font-size: 20px; color: var(--text); margin-bottom: 6px;">Слот 3</div>
-          <div>Пустое меню — добавим, когда скажешь.</div>
+          <div style="font-size: 20px; color: #fff; margin-bottom: 6px;">Слот 3</div>
+          <div>Пустое меню.</div>
         </div>
       </div>
     </section>
 
     <!-- Вкладка 4: Слот 4 -->
     <section id="tab-custom2" class="hidden">
-      <div class="empty-tab">
+      <div class="empty-box">
         <div>
-          <div style="font-size: 20px; color: var(--text); margin-bottom: 6px;">Слот 4</div>
-          <div>Пустое меню — добавим, когда скажешь.</div>
+          <div style="font-size: 20px; color: #fff; margin-bottom: 6px;">Слот 4</div>
+          <div>Пустое меню.</div>
         </div>
       </div>
     </section>
@@ -526,65 +456,78 @@
       try { tg?.HapticFeedback?.impactOccurred(style); } catch (_) {}
     };
 
-    // Навигация
-    const navButtons = [...document.querySelectorAll(".nav-btn")];
-    const tabs = {
-      game: document.getElementById("tab-game"),
-      stars: document.getElementById("tab-stars"),
-      custom1: document.getElementById("tab-custom1"),
-      custom2: document.getElementById("tab-custom2"),
-    };
-
-    navButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        haptic("light");
-        navButtons.forEach((b) => b.classList.toggle("active", b === btn));
-        Object.entries(tabs).forEach(([key, el]) => {
-          el.classList.toggle("hidden", key !== target);
-        });
-      });
-    });
-
-    // Игра и ракета
     let score = Number(localStorage.getItem("cootup_score") || 0);
     let lvl = Number(localStorage.getItem("cootup_lvl") || 1);
     let rocketCooldown = 0;
 
     const scoreEl = document.getElementById("score");
     const lvlEl = document.getElementById("lvl");
-    const costEl = document.getElementById("cost");
-    const upgradeBtn = document.getElementById("upgradeBtn");
-    const rocketBtn = document.getElementById("rocketBtn");
+    const launchRocketBtn = document.getElementById("launchRocketBtn");
     const rocketWrap = document.getElementById("rocketWrap");
 
-    const upgradeCost = () => lvl * 10;
+    const tabGame = document.getElementById("tab-game");
+    const screenUpgrade = document.getElementById("screen-upgrade");
+    const screenRocket = document.getElementById("screen-rocket");
+    const tabStars = document.getElementById("tab-stars");
+    const tabCustom1 = document.getElementById("tab-custom1");
+    const tabCustom2 = document.getElementById("tab-custom2");
+    const navButtons = [...document.querySelectorAll(".nav-btn")];
 
-    function saveGame() {
+    function hideAllMainScreens() {
+      [tabGame, screenUpgrade, screenRocket, tabStars, tabCustom1, tabCustom2].forEach((el) => el.classList.add("hidden"));
+    }
+
+    function openTab(tabName) {
+      haptic("light");
+      hideAllMainScreens();
+      navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      if (tabName === "game") tabGame.classList.remove("hidden");
+      if (tabName === "stars") tabStars.classList.remove("hidden");
+      if (tabName === "custom1") tabCustom1.classList.remove("hidden");
+      if (tabName === "custom2") tabCustom2.classList.remove("hidden");
+    }
+
+    navButtons.forEach((btn) => btn.addEventListener("click", () => openTab(btn.dataset.tab)));
+
+    document.getElementById("openUpgradeBtn").addEventListener("click", () => {
+      haptic("light");
+      hideAllMainScreens();
+      screenUpgrade.classList.remove("hidden");
+    });
+
+    document.getElementById("openRocketBtn").addEventListener("click", () => {
+      haptic("light");
+      hideAllMainScreens();
+      screenRocket.classList.remove("hidden");
+    });
+
+    document.getElementById("backFromUpgrade").addEventListener("click", () => openTab("game"));
+    document.getElementById("backFromRocket").addEventListener("click", () => openTab("game"));
+
+    function saveStats() {
       localStorage.setItem("cootup_score", String(score));
       localStorage.setItem("cootup_lvl", String(lvl));
     }
 
-    function renderGame() {
+    function renderStats() {
       scoreEl.textContent = score;
       lvlEl.textContent = lvl;
-      const cost = upgradeCost();
-      costEl.textContent = cost;
-      upgradeBtn.disabled = score < cost;
-      rocketBtn.textContent = rocketCooldown > 0 ? `Ракета (${rocketCooldown}с)` : "Ракета";
-      rocketBtn.disabled = rocketCooldown > 0;
+      launchRocketBtn.textContent = rocketCooldown > 0 ? `Ракета на КД (${rocketCooldown}с)` : "Запустить ракету";
+      launchRocketBtn.disabled = rocketCooldown > 0;
     }
 
     function launchRocketAnim() {
       rocketWrap.classList.add("launching");
       setTimeout(() => {
         rocketWrap.style.transition = "none";
-        rocketWrap.style.transform = "translateY(180px)";
+        rocketWrap.style.opacity = "0";
+        rocketWrap.style.transform = "translateY(220px)";
         rocketWrap.classList.remove("launching");
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             rocketWrap.style.transition = "";
             rocketWrap.style.transform = "";
+            rocketWrap.style.opacity = "1";
           });
         });
       }, 1050);
@@ -593,28 +536,18 @@
     rocketWrap.addEventListener("click", () => {
       score += lvl;
       haptic("light");
-      saveGame();
-      renderGame();
+      saveStats();
+      renderStats();
     });
 
-    upgradeBtn.addEventListener("click", () => {
-      const cost = upgradeCost();
-      if (score < cost) return;
-      score -= cost;
-      lvl += 1;
-      haptic("medium");
-      saveGame();
-      renderGame();
-    });
-
-    rocketBtn.addEventListener("click", () => {
+    launchRocketBtn.addEventListener("click", () => {
       if (rocketCooldown > 0) return;
       score += 50 * lvl;
       rocketCooldown = 5;
       haptic("medium");
       launchRocketAnim();
-      saveGame();
-      renderGame();
+      saveStats();
+      renderStats();
 
       const timer = setInterval(() => {
         rocketCooldown -= 1;
@@ -622,18 +555,16 @@
           rocketCooldown = 0;
           clearInterval(timer);
         }
-        renderGame();
+        renderStats();
       }, 1000);
     });
 
-    renderGame();
+    renderStats();
 
-    // Экран Звёзд
+    // Звёзды
     const starsSlider = document.getElementById("starsSlider");
     const starsAmountText = document.getElementById("starsAmountText");
-    const starsReceiveText = document.getElementById("starsReceiveText");
     const starsPayAmount = document.getElementById("starsPayAmount");
-    const starsBalanceEl = document.getElementById("starsBalance");
     const presetButtons = [...document.querySelectorAll(".preset-btn")];
     const customizeBtn = document.getElementById("starsCustomizeBtn");
     const customRow = document.getElementById("customAmountRow");
@@ -642,8 +573,6 @@
     const payBtn = document.getElementById("starsPayBtn");
 
     let selectedStars = 2000;
-    const starsBalance = Number(localStorage.getItem("cootup_stars") || 0);
-
     const fmt = (n) => Number(n).toLocaleString("ru-RU").replace(",", " ");
     const sliderToStars = (pos) => Math.max(1, Math.min(10000, Math.round(Math.pow(10000, pos / 1000))));
     const starsToSlider = (val) => Math.round((Math.log10(Math.max(1, Math.min(10000, val))) / 4) * 1000);
@@ -652,48 +581,22 @@
       selectedStars = Math.max(1, Math.min(10000, Math.round(Number(val) || 1)));
       const formatted = fmt(selectedStars);
       starsAmountText.textContent = formatted;
-      starsReceiveText.textContent = `${formatted} ⭐`;
       starsPayAmount.textContent = formatted;
-      starsBalanceEl.textContent = fmt(starsBalance);
-
       if (syncSlider) starsSlider.value = String(starsToSlider(selectedStars));
       presetButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.val) === selectedStars));
     }
 
-    starsSlider.addEventListener("input", () => {
-      syncStarsUI(sliderToStars(Number(starsSlider.value)), false);
-    });
-
-    presetButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        haptic("light");
-        syncStarsUI(Number(btn.dataset.val), true);
-      });
-    });
-
-    customizeBtn.addEventListener("click", () => {
-      haptic("light");
-      customRow.classList.toggle("hidden");
-      customInput.value = String(selectedStars);
-      customInput.focus();
-    });
-
-    applyCustomBtn.addEventListener("click", () => {
-      haptic("light");
-      syncStarsUI(customInput.value, true);
-      customRow.classList.add("hidden");
-    });
-
+    starsSlider.addEventListener("input", () => syncStarsUI(sliderToStars(Number(starsSlider.value)), false));
+    presetButtons.forEach((btn) => btn.addEventListener("click", () => { haptic("light"); syncStarsUI(Number(btn.dataset.val), true); }));
+    customizeBtn.addEventListener("click", () => { haptic("light"); customRow.classList.toggle("hidden"); customInput.value = String(selectedStars); customInput.focus(); });
+    applyCustomBtn.addEventListener("click", () => { haptic("light"); syncStarsUI(customInput.value, true); customRow.classList.add("hidden"); });
     payBtn.addEventListener("click", () => {
       haptic("medium");
-      // Позже сюда подключаем получение invoice_link с сервера и tg.openInvoice(url)
-      if (tg?.showPopup) {
-        tg.showPopup({
-          title: "Telegram Stars",
-          message: `Выбрано ${fmt(selectedStars)} ⭐. Для реального списания подключим генерацию инвойса на бэкенде.`,
-          buttons: [{ type: "ok" }]
-        });
-      }
+      tg?.showPopup?.({
+        title: "Telegram Stars",
+        message: `Сумма ${fmt(selectedStars)} ⭐ готова к оплате. Подключи invoice_link на сервере для списания.`,
+        buttons: [{ type: "ok" }]
+      });
     });
 
     syncStarsUI(selectedStars, true);
