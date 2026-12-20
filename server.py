@@ -12,14 +12,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-EPOCH_START = 1767225600.0  # фиксированная точка отсчёта для всех игроков
-COUNTDOWN_SEC = 4.0
+EPOCH_START = 1767225600.0
+COUNTDOWN_SEC = 5.0
 CRASH_PAUSE_SEC = 2.5
 SECONDS_PER_X = 12.0
 
 
 def crash_point_for_round(round_id: int) -> float:
-    # Детерминированный краш: у всех игроков одинаковый для одного round_id
     x = abs(math.sin(round_id * 12.9898 + 78.233) * 43758.5453) % 1.0
     if x < 0.52:
         val = 1.10 + (x / 0.52) * 0.80
