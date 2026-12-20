@@ -31,7 +31,7 @@
         var(--bg);
       display: flex;
       justify-content: center;
-      padding: 14px 14px 98px;
+      padding: 16px 14px 98px;
       overflow-x: hidden;
     }
 
@@ -47,51 +47,17 @@
       display: none !important;
     }
 
-    /* Верхняя панель баланса */
-    .top-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      position: sticky;
-      top: 8px;
-      z-index: 15;
-    }
-
-    .stat-pill {
-      background: rgba(19, 14, 46, 0.88);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(198, 122, 255, 0.38);
-      border-radius: 18px;
-      padding: 10px 14px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-
-    .stat-label {
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .stat-val {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-    }
-
     /* Неоновые кнопки меню в разделе Игра */
     .neon-menu {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      margin-top: 12px;
+      margin-top: 24px;
     }
 
     .neon-btn {
       width: 100%;
-      min-height: 112px;
+      min-height: 116px;
       border: 2px solid rgba(235, 175, 255, 0.72);
       border-radius: 999px;
       padding: 18px 26px;
@@ -289,6 +255,14 @@
       background: linear-gradient(90deg, #7f73ff 0%, #a494ff 100%); cursor: pointer;
     }
 
+    .status-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 16px;
+    }
+
     /* Нижнее меню */
     .bottom-nav {
       position: fixed;
@@ -319,18 +293,6 @@
 </head>
 <body>
   <main class="app">
-    <!-- Верхний баланс (всегда виден) -->
-    <header class="top-bar">
-      <div class="stat-pill">
-        <div class="stat-label">Баланс</div>
-        <div id="score" class="stat-val">0</div>
-      </div>
-      <div class="stat-pill">
-        <div class="stat-label">Уровень</div>
-        <div id="lvl" class="stat-val">1</div>
-      </div>
-    </header>
-
     <!-- Вкладка 1: Игра (главное меню с кнопками) -->
     <section id="tab-game">
       <div class="neon-menu">
@@ -386,7 +348,7 @@
         <div class="amount-box">
           <div class="amount-caption">AMOUNT IN STARS</div>
           <div class="amount-big"><span id="starsAmountText">2 000</span> ⭐</div>
-          <div class="amount-hint">Любая сумма от 1 до 10 000 ⭐</div>
+          <div class="amount-hint">Курс: 1 ⭐ = <span id="starsRateText">10</span> монет</div>
         </div>
 
         <input id="starsSlider" type="range" min="0" max="1000" value="750" />
@@ -414,8 +376,9 @@
         </div>
 
         <button id="starsPayBtn" class="pay-btn" type="button">
-          Оплатить <span id="starsPayAmount">2 000</span> ⭐
+          Оплатить <span id="starsPayAmount">2 000</span> ⭐ (+<span id="starsCoinsPreview">20 000</span> монет)
         </button>
+        <div id="starsStatus" class="status-note"></div>
       </div>
     </section>
 
@@ -456,14 +419,17 @@
       try { tg?.HapticFeedback?.impactOccurred(style); } catch (_) {}
     };
 
+    // Настройки API (если поднимешь эндпоинт на Render, укажи его URL)
+    const INVOICE_API_URL = ""; // например: "https://cootup-miniapp.onrender.com/api/create-invoice"
+    const COINS_PER_STAR = 10;
+
     let score = Number(localStorage.getItem("cootup_score") || 0);
     let lvl = Number(localStorage.getItem("cootup_lvl") || 1);
     let rocketCooldown = 0;
 
-    const scoreEl = document.getElementById("score");
-    const lvlEl = document.getElementById("lvl");
     const launchRocketBtn = document.getElementById("launchRocketBtn");
     const rocketWrap = document.getElementById("rocketWrap");
+    const starsStatus = document.getElementById("starsStatus");
 
     const tabGame = document.getElementById("tab-game");
     const screenUpgrade = document.getElementById("screen-upgrade");
@@ -509,9 +475,13 @@
       localStorage.setItem("cootup_lvl", String(lvl));
     }
 
+    function addCoins(amount) {
+      score += amount;
+      saveStats();
+      renderStats();
+    }
+
     function renderStats() {
-      scoreEl.textContent = score;
-      lvlEl.textContent = lvl;
       launchRocketBtn.textContent = rocketCooldown > 0 ? `Ракета на КД (${rocketCooldown}с)` : "Запустить ракету";
       launchRocketBtn.disabled = rocketCooldown > 0;
     }
@@ -534,20 +504,16 @@
     }
 
     rocketWrap.addEventListener("click", () => {
-      score += lvl;
+      addCoins(lvl);
       haptic("light");
-      saveStats();
-      renderStats();
     });
 
     launchRocketBtn.addEventListener("click", () => {
       if (rocketCooldown > 0) return;
-      score += 50 * lvl;
+      addCoins(50 * lvl);
       rocketCooldown = 5;
       haptic("medium");
       launchRocketAnim();
-      saveStats();
-      renderStats();
 
       const timer = setInterval(() => {
         rocketCooldown -= 1;
@@ -561,16 +527,20 @@
 
     renderStats();
 
-    // Звёзды
+    // Звёзды -> начисление игровых монет
     const starsSlider = document.getElementById("starsSlider");
     const starsAmountText = document.getElementById("starsAmountText");
     const starsPayAmount = document.getElementById("starsPayAmount");
+    const starsCoinsPreview = document.getElementById("starsCoinsPreview");
+    const starsRateText = document.getElementById("starsRateText");
     const presetButtons = [...document.querySelectorAll(".preset-btn")];
     const customizeBtn = document.getElementById("starsCustomizeBtn");
     const customRow = document.getElementById("customAmountRow");
     const customInput = document.getElementById("starsCustomInput");
     const applyCustomBtn = document.getElementById("starsApplyCustom");
     const payBtn = document.getElementById("starsPayBtn");
+
+    starsRateText.textContent = String(COINS_PER_STAR);
 
     let selectedStars = 2000;
     const fmt = (n) => Number(n).toLocaleString("ru-RU").replace(",", " ");
@@ -579,9 +549,11 @@
 
     function syncStarsUI(val, syncSlider = true) {
       selectedStars = Math.max(1, Math.min(10000, Math.round(Number(val) || 1)));
+      const coins = selectedStars * COINS_PER_STAR;
       const formatted = fmt(selectedStars);
       starsAmountText.textContent = formatted;
       starsPayAmount.textContent = formatted;
+      starsCoinsPreview.textContent = fmt(coins);
       if (syncSlider) starsSlider.value = String(starsToSlider(selectedStars));
       presetButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.val) === selectedStars));
     }
@@ -590,13 +562,43 @@
     presetButtons.forEach((btn) => btn.addEventListener("click", () => { haptic("light"); syncStarsUI(Number(btn.dataset.val), true); }));
     customizeBtn.addEventListener("click", () => { haptic("light"); customRow.classList.toggle("hidden"); customInput.value = String(selectedStars); customInput.focus(); });
     applyCustomBtn.addEventListener("click", () => { haptic("light"); syncStarsUI(customInput.value, true); customRow.classList.add("hidden"); });
-    payBtn.addEventListener("click", () => {
+
+    payBtn.addEventListener("click", async () => {
       haptic("medium");
-      tg?.showPopup?.({
-        title: "Telegram Stars",
-        message: `Сумма ${fmt(selectedStars)} ⭐ готова к оплате. Подключи invoice_link на сервере для списания.`,
-        buttons: [{ type: "ok" }]
-      });
+      const coinsToAdd = selectedStars * COINS_PER_STAR;
+
+      if (INVOICE_API_URL && tg?.openInvoice) {
+        try {
+          starsStatus.textContent = "Создаём счёт...";
+          const res = await fetch(INVOICE_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stars: selectedStars,
+              initData: tg.initData || ""
+            })
+          });
+          const data = await res.json();
+          if (!data.invoice_url) throw new Error("Нет invoice_url");
+
+          tg.openInvoice(data.invoice_url, (status) => {
+            if (status === "paid") {
+              addCoins(coinsToAdd);
+              starsStatus.textContent = `Оплачено! Начислено +${fmt(coinsToAdd)} монет.`;
+            } else {
+              starsStatus.textContent = "Оплата отменена.";
+            }
+          });
+          return;
+        } catch (err) {
+          starsStatus.textContent = "Не удалось создать счёт на сервере.";
+          return;
+        }
+      }
+
+      // Локальный режим без бэкенда (для теста начисления)
+      addCoins(coinsToAdd);
+      starsStatus.textContent = `Тест: добавлено +${fmt(coinsToAdd)} монет (баланс: ${fmt(score)}).`;
     });
 
     syncStarsUI(selectedStars, true);
