@@ -88,25 +88,30 @@
     .game-hub {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 12px 0;
+      gap: 14px;
+      padding: 14px 0;
     }
     .hub-btn {
       width: 100%;
-      border: 0;
-      border-radius: 16px;
-      padding: 16px 18px;
-      font-size: 19px;
-      font-weight: 900;
-      color: #fff;
-      cursor: pointer;
-      background: var(--btn-grad);
-      box-shadow: 0 10px 26px rgba(192, 38, 211, 0.35);
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
+      gap: 16px;
+      padding: 20px 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(220, 140, 255, 0.75);
+      color: #fff;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(177, 59, 255, 0.42);
     }
+    .hub-btn.upgrade {
+      background: linear-gradient(90deg, #ff1e9e 0%, #7b2cbf 55%, #241468 100%);
+    }
+    .hub-btn.rocket {
+      background: linear-gradient(90deg, #b5179e 0%, #480ca8 55%, #190c4c 100%);
+    }
+    .hub-icon { font-size: 32px; line-height: 1; }
 
     .stage {
       position: relative;
@@ -428,14 +433,20 @@
 
     <section id="view-game" class="tab-view active">
       <div id="gameHub" class="game-hub">
-        <button id="openUpgradeBtn" class="hub-btn" type="button">📈 Апгрейд</button>
-        <button id="openRocketBtn" class="hub-btn" type="button">🚀 Ракета</button>
+        <button id="openUpgradeBtn" class="hub-btn upgrade" type="button">
+          <span class="hub-icon">📈</span>
+          <span>Апгрейд</span>
+        </button>
+        <button id="openRocketBtn" class="hub-btn rocket" type="button">
+          <span class="hub-icon">🚀</span>
+          <span>Ракета</span>
+        </button>
       </div>
 
       <div id="upgradePanel" class="info-card" style="display:none;">
         <div class="info-row">
           <div>
-            <div style="font-weight:900;">Апгрейд двигателя</div>
+            <div style="font-weight:900;">Апгрейд уровня</div>
             <div style="color:var(--muted);font-size:12px;">Текущий уровень: <span id="hubLvlInfo">25</span></div>
           </div>
           <button id="hubLvlUpBtn" class="mini-btn" type="button">+1 УР.</button>
@@ -694,4 +705,283 @@
       lvlVal.textContent = String(level);
       lvlInfo.textContent = String(level);
       hubLvlInfo.textContent = String(level);
-      document.getElementById
+      document.getElementById("playedVal").textContent = String(played);
+      document.getElementById("burnedVal").textContent = String(burnedTotal);
+    }
+
+    function resizeFx() {
+      const r = stage.getBoundingClientRect();
+      fx.width = Math.max(1, Math.floor(r.width));
+      fx.height = Math.max(1, Math.floor(r.height));
+    }
+
+    function boom(x, y) {
+      shake = 14;
+      const cols = ["#ff3b6b", "#ff9a2e", "#ffe066", "#ffffff", "#d946ef"];
+      for (let i = 0; i < 48; i++) {
+        const a = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.35;
+        const sp = 1.8 + Math.random() * 6.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          r: 2.5 + Math.random() * 4.5, life: 1, c: cols[i % cols.length]
+        });
+      }
+    }
+
+    function drawFx() {
+      ctx.clearRect(0, 0, fx.width, fx.height);
+      if (shake > 0.3) {
+        stage.style.transform = `translate(${(Math.random() - 0.5) * shake}px, ${(Math.random() - 0.5) * shake}px)`;
+        shake *= 0.85;
+      } else {
+        stage.style.transform = "";
+        shake = 0;
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.022;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function syncRound(rid, ph) {
+      if (rid !== lastRound) {
+        if (lastPhase === "flying" && activeBet > 0 && activeRound === lastRound && cashedRound !== lastRound) {
+          burnedRound = lastRound; activeBet = 0; burnedTotal += 1; saveState();
+        }
+        if (queuedBet > 0 && ph === "flying") {
+          activeBet = queuedBet; activeRound = rid; queuedBet = 0; queuedRound = 0;
+          played += 1; saveState();
+        }
+        lastRound = rid;
+      } else if (ph === "flying" && queuedBet > 0 && queuedRound === rid) {
+        activeBet = queuedBet; activeRound = rid; queuedBet = 0; queuedRound = 0;
+        played += 1; saveState();
+      }
+      if (ph === "crashed" && activeBet > 0 && activeRound === rid && cashedRound !== rid) {
+        burnedRound = rid; activeBet = 0; burnedTotal += 1; saveState();
+      }
+      lastPhase = ph;
+    }
+
+    function syncBtn(ph, rid, leftSec) {
+      actBtn.className = "main-btn";
+      actBtn.disabled = false;
+
+      if (!live.online) {
+        actBtn.classList.add("lock"); actBtn.disabled = true;
+        actBtn.textContent = "Ожидание эфира...";
+        return;
+      }
+      if (ph === "countdown") {
+        if (queuedBet > 0 && queuedRound === rid) {
+          actBtn.classList.add("armed");
+          actBtn.textContent = `Отменить ставку (${queuedBet})`;
+        } else {
+          actBtn.textContent = "Поставить на раунд";
+        }
+        return;
+      }
+      if (ph === "flying" && activeBet > 0 && activeRound === rid && cashedRound !== rid) {
+        actBtn.classList.add("cash");
+        actBtn.textContent = `Забрать ${Math.floor(activeBet * currentMult)}`;
+        return;
+      }
+      actBtn.classList.add("lock"); actBtn.disabled = true;
+      if (cashedRound === rid) actBtn.textContent = "Выигрыш забран";
+      else if (burnedRound === rid || ph === "crashed") actBtn.textContent = "Ставка сгорела";
+      else actBtn.textContent = `Ставки закрыты (${leftSec.toFixed(1)}с)`;
+    }
+
+    actBtn.addEventListener("click", () => {
+      if (!live.online) return;
+      const rid = Number(live.round_id) || 0;
+      const ph = live.phase;
+      syncRound(rid, ph);
+
+      if (ph === "countdown") {
+        if (queuedBet > 0 && queuedRound === rid) {
+          balance += queuedBet; queuedBet = 0; queuedRound = 0; saveState(); return;
+        }
+        const b = Math.floor(Number(betInp.value));
+        if (!b || b <= 0 || b > balance) return;
+        balance -= b; queuedBet = b; queuedRound = rid; saveState(); return;
+      }
+      if (ph === "flying" && activeBet > 0 && activeRound === rid && cashedRound !== rid) {
+        cashedRound = rid;
+        const win = Math.floor(activeBet * currentMult);
+        balance += win; activeBet = 0; saveState();
+      }
+    });
+
+    async function poll() {
+      try {
+        const t0 = Date.now() / 1000;
+        const r = await fetch(`${API_URL}/live`, { cache: "no-store" });
+        if (!r.ok) throw 0;
+        const d = await r.json();
+        const t1 = Date.now() / 1000;
+        live = {
+          online: true,
+          round_id: Number(d.round_id) || 0,
+          phase: d.phase || "countdown",
+          phase_started_at: Number(d.phase_started_at) || (Date.now() / 1000),
+          countdown_sec: Number(d.countdown_sec) || 5.0,
+          crash_pause_sec: Number(d.crash_pause_sec) || 2.0,
+          seconds_per_x: Number(d.seconds_per_x) || 16.0,
+          crash_at: Number(d.crash_at) || 1.0,
+          clock_offset: Number(d.server_now) - (t0 + t1) / 2,
+        };
+        syncVal.textContent = `LIVE #${live.round_id}`;
+        syncVal.classList.add("ok");
+        roundTag.textContent = `Раунд #${live.round_id}`;
+        if (Array.isArray(d.history) && d.history.length) renderHistory(d.history);
+        syncRound(live.round_id, live.phase);
+      } catch (_) {
+        live.online = false;
+        syncVal.textContent = "SYNC...";
+        syncVal.classList.remove("ok");
+      }
+    }
+
+    function frame() {
+      drawFx();
+      const now = Date.now() / 1000 + live.clock_offset;
+      const elapsed = Math.max(0, now - live.phase_started_at);
+      const rid = Number(live.round_id) || 0;
+      const ph = live.phase;
+      syncRound(rid, ph);
+
+      const rect = stage.getBoundingClientRect();
+      let leftSec = 0;
+
+      if (ph === "countdown") {
+        leftSec = Math.max(0, live.countdown_sec - elapsed);
+        currentMult = 1.0;
+        multEl.className = "mult";
+        multEl.textContent = "1.00x";
+        subEl.textContent = queuedBet > 0
+          ? `Ставка ${queuedBet} • взлёт через ${leftSec.toFixed(1)}с`
+          : `Взлёт через ${leftSec.toFixed(1)}с`;
+        rocket.classList.remove("hide");
+        rocket.style.transform = "translate(0,0) rotate(35deg)";
+      } else if (ph === "flying") {
+        currentMult = Math.min(live.crash_at, Number((1.0 + elapsed / live.seconds_per_x).toFixed(2)));
+        const p = Math.min(1, (currentMult - 1.0) / 2.6);
+        rocket.classList.remove("hide");
+        rocket.style.transform = `translate(${p * (rect.width - 135)}px, ${-p * (rect.height - 145)}px) rotate(32deg)`;
+        multEl.textContent = `${currentMult.toFixed(2)}x`;
+        if (cashedRound === rid) {
+          multEl.className = "mult win";
+          subEl.textContent = "Выигрыш забран • полёт продолжается";
+        } else {
+          multEl.className = "mult";
+          subEl.textContent = activeBet > 0 && activeRound === rid ? `В полёте: ${activeBet}` : "Ракета летит";
+        }
+      } else {
+        const boomLeft = Math.max(0, live.crash_pause_sec - elapsed);
+        currentMult = live.crash_at;
+        multEl.className = "mult boom";
+        multEl.textContent = `💥 ${live.crash_at.toFixed(2)}x`;
+        subEl.textContent = burnedRound === rid ? `Сгорело • КД через ${boomLeft.toFixed(1)}с` : `Взрыв • КД через ${boomLeft.toFixed(1)}с`;
+        rocket.classList.add("hide");
+        if (boomRound !== rid) { boomRound = rid; boom(rect.width * 0.65, rect.height * 0.35); }
+        if (recordedCrashRound !== rid && rid > 0) {
+          recordedCrashRound = rid;
+          pushHistory(live.crash_at);
+        }
+      }
+
+      syncBtn(ph, rid, leftSec);
+      requestAnimationFrame(frame);
+    }
+
+    document.getElementById("openUpgradeBtn").addEventListener("click", () => {
+      gameHub.style.display = "none";
+      upgradePanel.style.display = "flex";
+      rocketPanel.style.display = "none";
+    });
+
+    document.getElementById("openRocketBtn").addEventListener("click", () => {
+      gameHub.style.display = "none";
+      upgradePanel.style.display = "none";
+      rocketPanel.style.display = "flex";
+      resizeFx();
+    });
+
+    document.getElementById("hubLvlUpBtn").addEventListener("click", () => { level += 1; saveState(); });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "game") showGameHub();
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
+      document.querySelector('.nav-btn[data-tab="game"]').classList.add("active");
+      document.getElementById("view-game").classList.add("active");
+      showGameHub();
+    });
+
+    document.querySelectorAll(".q-btn[data-b]").forEach((b) => b.addEventListener("click", () => { betInp.value = b.dataset.b; }));
+    document.getElementById("halfBtn").addEventListener("click", () => { betInp.value = String(Math.max(1, Math.floor(balance / 2))); });
+    document.getElementById("lvlUpBtn").addEventListener("click", () => { level += 1; saveState(); });
+    document.getElementById("resetBtn").addEventListener("click", () => { balance = 500; queuedBet = 0; activeBet = 0; saveState(); });
+
+    document.getElementById("shopSlider").addEventListener("input", (e) => {
+      shopAmount = Math.min(10000, Math.max(1, Number(e.target.value) || 1));
+      syncShopUI();
+    });
+    document.querySelectorAll(".pack-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        shopAmount = Number(b.dataset.pack) || 100;
+        syncShopUI();
+      });
+    });
+    document.getElementById("customizeBtn").addEventListener("click", () => {
+      const val = Number(prompt("Введите сумму звёзд (1–10000):", String(shopAmount)));
+      if (Number.isFinite(val) && val >= 1 && val <= 10000) {
+        shopAmount = Math.floor(val);
+        syncShopUI();
+      }
+    });
+    document.getElementById("promoBtn").addEventListener("click", () => {
+      const code = document.getElementById("promoInp").value.trim().toUpperCase();
+      promoBonus = (code === "COOTUP" || code === "START") ? 500 : 0;
+      document.getElementById("shopStatus").textContent = promoBonus
+        ? `Промокод применён: +${promoBonus} ⭐`
+        : "Промокод не найден (попробуй COOTUP)";
+      syncShopUI();
+    });
+    document.getElementById("payStarsBtn").addEventListener("click", () => {
+      const addTotal = shopAmount + promoBonus;
+      balance += addTotal;
+      promoBonus = 0;
+      document.getElementById("promoInp").value = "";
+      document.getElementById("shopStatus").textContent = `Зачислено +${fmtNum(addTotal)} ⭐`;
+      saveState();
+      syncShopUI();
+    });
+
+    window.addEventListener("resize", resizeFx);
+    saveState();
+    syncShopUI();
+    renderHistory();
+    showGameHub();
+    resizeFx();
+    poll();
+    setInterval(poll, 400);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
