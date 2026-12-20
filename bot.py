@@ -27,12 +27,12 @@ def app_keyboard() -> InlineKeyboardMarkup:
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
-    await message.answer("Играть можно только в мини-приложении:", reply_markup=app_keyboard())
+    await message.answer("Заходи, играй и наслаждайся!", reply_markup=app_keyboard())
 
 
 @dp.message(F.text)
 async def any_text(message: Message):
-    await message.answer("Режимы и ставки доступны только внутри приложения.", reply_markup=app_keyboard())
+    await message.answer("Заходи, играй и наслаждайся!", reply_markup=app_keyboard())
 
 
 async def main():
