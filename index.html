@@ -50,7 +50,7 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 2px;
+      padding: 4px 2px;
       scrollbar-width: none;
     }
     .history-bar::-webkit-scrollbar { display: none; }
@@ -63,7 +63,7 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(30, 24, 68, 0.9);
+      background: rgba(30, 24, 68, 0.92);
     }
     .hist-pill.low { color: #ff6b8b; }
     .hist-pill.mid { color: #b98cff; }
@@ -364,6 +364,11 @@
     const API_URL = "https://cootup-miniapp-1.onrender.com";
     const COINS_PER_STAR = 10;
 
+    // Медленный полёт ракеты (как раньше)
+    const DEFAULT_SECONDS_PER_X = 12.0;
+    const COUNTDOWN_SEC = 5.0;
+    const CRASH_PAUSE_SEC = 2.5;
+
     const tg = window.Telegram && window.Telegram.WebApp;
     try { tg?.ready(); tg?.expand(); } catch (_) {}
 
@@ -399,23 +404,31 @@
       upgradeCostText.textContent = String(upgradeCost());
     }
 
-    // Локальный резервный эфир, если Render ещё спит
-    const fallbackCycleSec = 18;
-    const fallbackCountdownSec = 5;
-    let fallbackHistory = ["1.84x", "3.12x", "1.25x", "5.40x", "2.05x"];
-    let lastFallbackRound = -1;
+    // Прежний взвешенный шанс выпадения иксов для резервного эфира
+    function rollCrashPoint(seed) {
+      const x = Math.abs(Math.sin(seed * 12.9898 + 78.233) * 43758.5453) % 1;
+      if (x < 0.52) return Number((1.10 + (x / 0.52) * 0.80).toFixed(2));      // 52%: 1.10x - 1.90x
+      if (x < 0.85) return Number((1.95 + ((x - 0.52) / 0.33) * 2.05).toFixed(2)); // 33%: 1.95x - 4.00x
+      if (x < 0.96) return Number((4.10 + ((x - 0.85) / 0.11) * 3.90).toFixed(2)); // 11%: 4.10x - 8.00x
+      return Number((8.20 + ((x - 0.96) / 0.04) * 6.80).toFixed(2));               // 4%:  8.20x - 15.00x
+    }
+
+    let historyList = JSON.parse(localStorage.getItem("cootup_hist") || "null") || [
+      "1.42x", "2.18x", "1.19x", "3.05x", "1.64x", "5.12x"
+    ];
+    let lastHistoryKey = "";
+    let recordedCrashRound = 0;
 
     let liveState = {
       round_id: 1,
       phase: "countdown",
       phase_started_at: Date.now() / 1000,
-      seconds_per_x: 4.5,
-      countdown_sec: 5.0,
+      seconds_per_x: DEFAULT_SECONDS_PER_X,
+      countdown_sec: COUNTDOWN_SEC,
       crash_at: null,
       clock_offset: 0,
       online: false,
     };
-    let lastHistoryKey = "";
     let currentMult = 1.0;
 
     let queuedBet = 0;
@@ -424,14 +437,24 @@
     let cashedOut = false;
 
     function renderHistory(items) {
-      const key = items.join(",");
+      const clean = items.slice(0, 12);
+      const key = clean.join(",");
       if (key === lastHistoryKey) return;
       lastHistoryKey = key;
-      historyBar.innerHTML = items.slice(0, 10).map((item) => {
+      historyList = clean;
+      localStorage.setItem("cootup_hist", JSON.stringify(historyList));
+      historyBar.innerHTML = historyList.map((item) => {
         const num = parseFloat(item);
         const cls = num < 1.5 ? "low" : num < 3 ? "mid" : "high";
         return `<span class="hist-pill ${cls}">${item}</span>`;
       }).join("");
+    }
+
+    function pushHistory(val) {
+      const formatted = `${Number(val).toFixed(2)}x`;
+      if (historyList[0] === formatted && recordedCrashRound === liveState.round_id) return;
+      recordedCrashRound = liveState.round_id;
+      renderHistory([formatted, ...historyList]);
     }
 
     function updateCurveAndRocket(progress) {
@@ -516,14 +539,14 @@
           round_id: Number(data.round_id) || 1,
           phase: data.phase || "countdown",
           phase_started_at: Number(data.phase_started_at) || (Date.now() / 1000),
-          seconds_per_x: Number(data.seconds_per_x) || 5.0,
-          countdown_sec: Number(data.countdown_sec) || 5.0,
+          seconds_per_x: Number(data.seconds_per_x) || DEFAULT_SECONDS_PER_X,
+          countdown_sec: Number(data.countdown_sec) || COUNTDOWN_SEC,
           crash_at: data.crash_at ?? null,
           clock_offset: Number(data.server_now || (Date.now() / 1000)) - ((before + after) / 2),
           online: true,
         };
 
-        if (Array.isArray(data.history)) renderHistory(data.history);
+        if (Array.isArray(data.history) && data.history.length) renderHistory(data.history);
         if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
           activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
         }
@@ -534,33 +557,51 @@
       } catch (_) {
         liveState.online = false;
         const epoch = Date.now() / 1000;
-        const roundId = Math.floor(epoch / fallbackCycleSec);
-        const pos = epoch % fallbackCycleSec;
+        let cursor = Math.floor(epoch / 60) * 60;
+        let roundId = Math.floor(cursor / 20);
+        let phase = "countdown";
+        let phaseStart = cursor;
+        let crashAt = rollCrashPoint(roundId);
 
-        if (roundId !== lastFallbackRound && lastFallbackRound !== -1) {
-          const prevCrash = (1.2 + ((roundId * 37) % 45) / 10).toFixed(2) + "x";
-          fallbackHistory = [prevCrash, ...fallbackHistory].slice(0, 10);
+        // Собираем непрерывный цикл раундов с медленным полётом и паузой краша
+        while (true) {
+          const cdEnd = phaseStart + COUNTDOWN_SEC;
+          if (epoch < cdEnd) {
+            phase = "countdown";
+            break;
+          }
+          const flightDuration = Math.max(1.2, (crashAt - 1.0) * DEFAULT_SECONDS_PER_X);
+          const flEnd = cdEnd + flightDuration;
+          if (epoch < flEnd) {
+            phase = "flying";
+            phaseStart = cdEnd;
+            break;
+          }
+          const crEnd = flEnd + CRASH_PAUSE_SEC;
+          if (epoch < crEnd) {
+            phase = "crashed";
+            phaseStart = flEnd;
+            break;
+          }
+          roundId += 1;
+          phaseStart = crEnd;
+          crashAt = rollCrashPoint(roundId);
         }
-        lastFallbackRound = roundId;
 
         const prevRound = liveState.round_id;
         liveState.round_id = roundId;
-        liveState.countdown_sec = fallbackCountdownSec;
-        liveState.seconds_per_x = 4.2;
-        if (pos < fallbackCountdownSec) {
-          liveState.phase = "countdown";
-          liveState.phase_started_at = epoch - pos;
-        } else {
-          liveState.phase = "flying";
-          liveState.phase_started_at = epoch - (pos - fallbackCountdownSec);
-        }
+        liveState.phase = phase;
+        liveState.phase_started_at = phaseStart;
+        liveState.seconds_per_x = DEFAULT_SECONDS_PER_X;
+        liveState.countdown_sec = COUNTDOWN_SEC;
+        liveState.crash_at = crashAt;
 
         if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
           activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
         }
         if (activeBet > 0 && activeRoundId !== liveState.round_id) { activeBet = 0; cashedOut = false; }
 
-        renderHistory(fallbackHistory);
+        renderHistory(historyList);
         liveBadge.textContent = `ЛОКАЛЬНО #${liveState.round_id}`;
         liveBadge.style.color = "#ffb86c";
       }
@@ -580,19 +621,22 @@
           : `Взлёт через ${left.toFixed(1)}с`;
         updateCurveAndRocket(0);
       } else if (liveState.phase === "crashed") {
+        const crashVal = Number(liveState.crash_at || currentMult || 1.0);
         multText.className = "mult-text crashed";
-        multText.textContent = liveState.crash_at ? `${Number(liveState.crash_at).toFixed(2)}x` : `${currentMult.toFixed(2)}x`;
+        multText.textContent = `${crashVal.toFixed(2)}x`;
         multSub.textContent = "Ракета упала • ждём следующий раунд";
+        if (!liveState.online) pushHistory(crashVal);
       } else {
-        const rawMult = 1.0 + elapsed / liveState.seconds_per_x;
-        currentMult = Math.min(15.0, Number(rawMult.toFixed(2)));
-        updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 6.0));
+        const rawMult = 1.0 + elapsed / (liveState.seconds_per_x || DEFAULT_SECONDS_PER_X);
+        const cap = liveState.crash_at ? Math.min(15.0, Number(liveState.crash_at)) : 15.0;
+        currentMult = Math.min(cap, Number(rawMult.toFixed(2)));
+        updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 4.0));
         if (!cashedOut) {
           multText.className = "mult-text";
           multText.textContent = `${currentMult.toFixed(2)}x`;
           multSub.textContent = (activeBet > 0 && activeRoundId === liveState.round_id)
             ? `В игре: ${activeBet}`
-            : (liveState.online ? "Прямой эфир • без ставки" : "Резервный эфир (Render спит)");
+            : (liveState.online ? "Прямой эфир • без ставки" : "Медленный эфир (шанс как раньше)");
         }
       }
 
@@ -680,8 +724,9 @@
 
     syncStarsUI(selectedStars, true);
     saveStats();
+    renderHistory(historyList);
     fetchLive();
-    setInterval(fetchLive, 1200);
+    setInterval(fetchLive, 1500);
     requestAnimationFrame(renderFrame);
   </script>
 </body>
