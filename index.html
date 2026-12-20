@@ -259,7 +259,7 @@
     <section id="screen-rocket" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span style="font-size:12px;color:var(--muted);">Без КД • +1x / 5с</span>
+        <span style="font-size:12px;color:var(--muted);">Без КД • +1x / 5с • макс 15x</span>
       </div>
 
       <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
@@ -341,6 +341,24 @@
     const SECONDS_PER_X = 5;
     const COINS_PER_STAR = 10;
 
+    const CRASH_TABLE = [
+      { x: 1.0,  chance: 12.0 },
+      { x: 2.0,  chance: 11.0 },
+      { x: 3.0,  chance: 10.5 },
+      { x: 4.0,  chance: 10.0 },
+      { x: 5.0,  chance: 9.5  },
+      { x: 6.0,  chance: 8.5  },
+      { x: 7.0,  chance: 7.5  },
+      { x: 8.0,  chance: 6.5  },
+      { x: 9.0,  chance: 5.5  },
+      { x: 10.0, chance: 4.5  },
+      { x: 11.0, chance: 3.8  },
+      { x: 12.0, chance: 3.2  },
+      { x: 13.0, chance: 2.8  },
+      { x: 14.0, chance: 2.2  },
+      { x: 15.0, chance: 1.5  },
+    ];
+
     let balance = Number(localStorage.getItem("cootup_score") ?? 500);
     let history = JSON.parse(localStorage.getItem("cootup_crash_hist") || '["1.42x","2.85x","1.19x","5.10x","1.74x"]');
 
@@ -374,9 +392,19 @@
     }
 
     function pickCrashPoint() {
-      const r = Math.random();
-      if (r < 0.08) return 1.0 + Math.random() * 0.25;
-      return Math.min(25, Number((1 / (1 - r * 0.92)).toFixed(2)));
+      const total = CRASH_TABLE.reduce((sum, item) => sum + item.chance, 0);
+      let roll = Math.random() * total;
+
+      for (let i = 0; i < CRASH_TABLE.length; i++) {
+        const row = CRASH_TABLE[i];
+        if (roll < row.chance) {
+          if (row.x === 15.0) return 15.0;
+          const jitter = row.x === 1.0 ? Math.random() * 0.95 : Math.random() * 0.99;
+          return Math.min(15.0, Number((row.x + jitter).toFixed(2)));
+        }
+        roll -= row.chance;
+      }
+      return 1.0;
     }
 
     function setRocketPos(progress) {
@@ -408,7 +436,7 @@
       const tick = (now) => {
         if (!flying) return;
         const sec = (now - startTime) / 1000;
-        mult = Number((1 + sec / SECONDS_PER_X).toFixed(2));
+        mult = Math.min(15.0, Number((1 + sec / SECONDS_PER_X).toFixed(2)));
 
         multText.textContent = `${mult.toFixed(2)}x`;
         actionBtn.textContent = `Забрать (${Math.floor(currentBet * mult)})`;
@@ -447,7 +475,6 @@
     document.querySelectorAll(".q-btn[data-bet]").forEach((b) => b.addEventListener("click", () => { betInput.value = b.dataset.bet; }));
     document.getElementById("halfBtn").addEventListener("click", () => { betInput.value = String(Math.max(1, Math.floor(balance / 2))); });
 
-    // Навигация
     const screens = {
       game: document.getElementById("tab-game"),
       upgrade: document.getElementById("screen-upgrade"),
@@ -470,7 +497,6 @@
     document.getElementById("backUpgrade").addEventListener("click", () => showScreen("game", "game"));
     document.getElementById("backRocket").addEventListener("click", () => showScreen("game", "game"));
 
-    // Звёзды (тестовое начисление в баланс)
     const starsSlider = document.getElementById("starsSlider");
     const starsAmountText = document.getElementById("starsAmountText");
     const starsPayAmount = document.getElementById("starsPayAmount");
