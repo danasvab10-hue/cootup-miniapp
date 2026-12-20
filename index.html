@@ -275,7 +275,7 @@
     <section id="screen-rocket" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span id="liveBadge" style="font-size:12px;color:#ffb86c;font-weight:700;">SYNC...</span>
+        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">ЭФИР #1</span>
       </div>
 
       <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
@@ -288,13 +288,13 @@
               <stop offset="100%" stop-color="#4dffb5" />
             </linearGradient>
           </defs>
-          <path id="curveArea" d="" fill="rgba(157, 60, 255, 0.18)"></path>
-          <path id="curveLine" d="" fill="none" stroke="url(#lineGrad)" stroke-width="4" stroke-linecap="round"></path>
+          <path id="curveArea" d="" fill="rgba(157, 60, 255, 0.22)"></path>
+          <path id="curveLine" d="" fill="none" stroke="url(#lineGrad)" stroke-width="5" stroke-linecap="round"></path>
         </svg>
 
         <div class="mult-overlay">
           <div id="multText" class="mult-text">1.00x</div>
-          <div id="multSub" class="mult-sub">Подключение к эфиру...</div>
+          <div id="multSub" class="mult-sub">Ракета летит • ставь в любой момент</div>
         </div>
 
         <div id="rocketFlight" class="rocket-flight">
@@ -311,7 +311,7 @@
           <button class="q-btn" type="button" data-bet="100">100</button>
           <button class="q-btn" type="button" id="halfBtn">1/2</button>
         </div>
-        <button id="actionBtn" class="main-action" type="button">Поставить на раунд</button>
+        <button id="actionBtn" class="main-action" type="button">Сделать ставку</button>
       </div>
     </section>
 
@@ -361,13 +361,10 @@
   </nav>
 
   <script>
-    const API_URL = "https://cootup-miniapp-1.onrender.com";
     const COINS_PER_STAR = 10;
-
-    // Медленный полёт ракеты (как раньше)
-    const DEFAULT_SECONDS_PER_X = 12.0;
-    const COUNTDOWN_SEC = 5.0;
-    const CRASH_PAUSE_SEC = 2.5;
+    const SECONDS_PER_X = 12.0; // Медленный полёт как раньше
+    const COUNTDOWN_SEC = 4.0;
+    const CRASH_PAUSE_SEC = 2.4;
 
     const tg = window.Telegram && window.Telegram.WebApp;
     try { tg?.ready(); tg?.expand(); } catch (_) {}
@@ -404,37 +401,19 @@
       upgradeCostText.textContent = String(upgradeCost());
     }
 
-    // Прежний взвешенный шанс выпадения иксов для резервного эфира
-    function rollCrashPoint(seed) {
-      const x = Math.abs(Math.sin(seed * 12.9898 + 78.233) * 43758.5453) % 1;
-      if (x < 0.52) return Number((1.10 + (x / 0.52) * 0.80).toFixed(2));      // 52%: 1.10x - 1.90x
-      if (x < 0.85) return Number((1.95 + ((x - 0.52) / 0.33) * 2.05).toFixed(2)); // 33%: 1.95x - 4.00x
-      if (x < 0.96) return Number((4.10 + ((x - 0.85) / 0.11) * 3.90).toFixed(2)); // 11%: 4.10x - 8.00x
-      return Number((8.20 + ((x - 0.96) / 0.04) * 6.80).toFixed(2));               // 4%:  8.20x - 15.00x
+    // Прежний взвешенный шанс выпадения иксов
+    function rollCrashPoint() {
+      const r = Math.random();
+      if (r < 0.52) return Number((1.10 + (r / 0.52) * 0.80).toFixed(2));      // 52%: 1.10x - 1.90x
+      if (r < 0.85) return Number((1.95 + ((r - 0.52) / 0.33) * 2.05).toFixed(2)); // 33%: 1.95x - 4.00x
+      if (r < 0.96) return Number((4.10 + ((r - 0.85) / 0.11) * 3.90).toFixed(2)); // 11%: 4.10x - 8.00x
+      return Number((8.20 + ((r - 0.96) / 0.04) * 6.80).toFixed(2));               // 4%:  8.20x - 15.00x
     }
 
     let historyList = JSON.parse(localStorage.getItem("cootup_hist") || "null") || [
       "1.42x", "2.18x", "1.19x", "3.05x", "1.64x", "5.12x"
     ];
     let lastHistoryKey = "";
-    let recordedCrashRound = 0;
-
-    let liveState = {
-      round_id: 1,
-      phase: "countdown",
-      phase_started_at: Date.now() / 1000,
-      seconds_per_x: DEFAULT_SECONDS_PER_X,
-      countdown_sec: COUNTDOWN_SEC,
-      crash_at: null,
-      clock_offset: 0,
-      online: false,
-    };
-    let currentMult = 1.0;
-
-    let queuedBet = 0;
-    let activeBet = 0;
-    let activeRoundId = 0;
-    let cashedOut = false;
 
     function renderHistory(items) {
       const clean = items.slice(0, 12);
@@ -450,23 +429,38 @@
       }).join("");
     }
 
-    function pushHistory(val) {
-      const formatted = `${Number(val).toFixed(2)}x`;
-      if (historyList[0] === formatted && recordedCrashRound === liveState.round_id) return;
-      recordedCrashRound = liveState.round_id;
-      renderHistory([formatted, ...historyList]);
-    }
+    let roundId = 1;
+    let phase = "flying"; // Ракета сама взлетает сразу
+    let phaseStartedAt = performance.now() / 1000;
+    let crashAt = rollCrashPoint();
+    let currentMult = 1.0;
+    let crashRecorded = false;
+
+    // Ставка игрока: можно поставить в любой момент до падения
+    let betAmount = 0;
+    let betRoundId = 0;
+    let cashedOut = false;
+    let points = [];
 
     function updateCurveAndRocket(progress) {
       const p = Math.max(0, Math.min(1, progress));
       const startX = 28, startY = 262, endX = 365, endY = 58;
       const x = startX + p * (endX - startX);
-      const y = startY - Math.pow(p, 1.25) * (startY - endY);
-      const ctrlX = startX + (x - startX) * 0.55;
-      const lineD = `M ${startX} ${startY} Q ${ctrlX} ${startY} ${x} ${y}`;
-      const areaD = `${lineD} L ${x} ${startY} L ${startX} ${startY} Z`;
-      curveLine.setAttribute("d", lineD);
-      curveArea.setAttribute("d", areaD);
+      const y = startY - Math.pow(p, 1.2) * (startY - endY);
+
+      points.push([x, y]);
+      if (points.length > 90) points.shift();
+
+      if (points.length === 0 || p === 0) {
+        curveLine.setAttribute("d", "");
+        curveArea.setAttribute("d", "");
+      } else {
+        const lineD = points.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(" ");
+        const last = points[points.length - 1];
+        const areaD = `${lineD} L ${last[0].toFixed(1)} ${startY} L ${startX} ${startY} Z`;
+        curveLine.setAttribute("d", lineD);
+        curveArea.setAttribute("d", areaD);
+      }
 
       const parent = rocketFlight.parentElement;
       const scaleX = (parent?.clientWidth || 380) / 400;
@@ -476,167 +470,106 @@
 
     function syncButton() {
       actionBtn.classList.remove("cashout", "locked");
-      if (liveState.phase === "countdown") {
-        actionBtn.textContent = queuedBet > 0
-          ? `Ставка принята: ${queuedBet} (отменить)`
-          : "Поставить на раунд";
-      } else if (activeBet > 0 && activeRoundId === liveState.round_id && !cashedOut) {
-        actionBtn.textContent = `Забрать (${Math.floor(activeBet * currentMult)})`;
+      if (betAmount > 0 && betRoundId === roundId && !cashedOut && phase !== "crashed") {
+        actionBtn.textContent = `Забрать (${Math.floor(betAmount * currentMult)})`;
         actionBtn.classList.add("cashout");
-      } else if (cashedOut) {
-        actionBtn.textContent = "Забрано в раунде";
+      } else if (betAmount > 0 && betRoundId === roundId && cashedOut) {
+        actionBtn.textContent = "Забрано • поставить снова";
+      } else if (phase === "crashed") {
+        actionBtn.textContent = "Падение • ждём старт";
         actionBtn.classList.add("locked");
       } else {
-        actionBtn.textContent = queuedBet > 0
-          ? `На след. раунд: ${queuedBet}`
-          : "Раунд идёт (зритель)";
-        actionBtn.classList.add("locked");
+        actionBtn.textContent = "Сделать ставку";
       }
     }
 
     function onActionClick() {
-      if (liveState.phase === "countdown") {
-        if (queuedBet > 0) {
-          balance += queuedBet;
-          queuedBet = 0;
-          saveStats();
-          syncButton();
-          return;
-        }
-        const bet = Math.floor(Number(betInput.value));
-        if (!bet || bet <= 0 || bet > balance) {
-          multSub.textContent = "Неверная ставка или не хватает баланса";
-          return;
-        }
-        balance -= bet;
-        queuedBet = bet;
-        saveStats();
-        syncButton();
-        return;
-      }
+      if (phase === "crashed") return;
 
-      if (activeBet > 0 && activeRoundId === liveState.round_id && !cashedOut) {
+      // Если уже есть активная ставка в этом раунде — забираем
+      if (betAmount > 0 && betRoundId === roundId && !cashedOut) {
         cashedOut = true;
-        const win = Math.floor(activeBet * currentMult);
+        const win = Math.floor(betAmount * currentMult);
         balance += win;
         saveStats();
         multText.className = "mult-text cashed";
         multSub.textContent = `Забрал +${win} (${currentMult.toFixed(2)}x)`;
         syncButton();
+        return;
       }
+
+      // Иначе игрок сам выбирает момент и делает ставку
+      const bet = Math.floor(Number(betInput.value));
+      if (!bet || bet <= 0 || bet > balance) {
+        multSub.textContent = "Неверная ставка или не хватает баланса";
+        return;
+      }
+      balance -= bet;
+      betAmount = bet;
+      betRoundId = roundId;
+      cashedOut = false;
+      saveStats();
+      multSub.textContent = `В игре: ${betAmount} • жми Забрать`;
+      syncButton();
     }
 
-    async function fetchLive() {
-      try {
-        const before = Date.now() / 1000;
-        const res = await fetch(`${API_URL}/live`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const after = Date.now() / 1000;
+    function renderFrame(nowMs) {
+      const now = nowMs / 1000;
+      const elapsed = Math.max(0, now - phaseStartedAt);
 
-        const prevRound = liveState.round_id;
-        liveState = {
-          round_id: Number(data.round_id) || 1,
-          phase: data.phase || "countdown",
-          phase_started_at: Number(data.phase_started_at) || (Date.now() / 1000),
-          seconds_per_x: Number(data.seconds_per_x) || DEFAULT_SECONDS_PER_X,
-          countdown_sec: Number(data.countdown_sec) || COUNTDOWN_SEC,
-          crash_at: data.crash_at ?? null,
-          clock_offset: Number(data.server_now || (Date.now() / 1000)) - ((before + after) / 2),
-          online: true,
-        };
-
-        if (Array.isArray(data.history) && data.history.length) renderHistory(data.history);
-        if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
-          activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
-        }
-        if (activeBet > 0 && activeRoundId !== liveState.round_id) { activeBet = 0; cashedOut = false; }
-
-        liveBadge.textContent = `LIVE #${liveState.round_id}`;
-        liveBadge.style.color = "#4dffb5";
-      } catch (_) {
-        liveState.online = false;
-        const epoch = Date.now() / 1000;
-        let cursor = Math.floor(epoch / 60) * 60;
-        let roundId = Math.floor(cursor / 20);
-        let phase = "countdown";
-        let phaseStart = cursor;
-        let crashAt = rollCrashPoint(roundId);
-
-        // Собираем непрерывный цикл раундов с медленным полётом и паузой краша
-        while (true) {
-          const cdEnd = phaseStart + COUNTDOWN_SEC;
-          if (epoch < cdEnd) {
-            phase = "countdown";
-            break;
-          }
-          const flightDuration = Math.max(1.2, (crashAt - 1.0) * DEFAULT_SECONDS_PER_X);
-          const flEnd = cdEnd + flightDuration;
-          if (epoch < flEnd) {
-            phase = "flying";
-            phaseStart = cdEnd;
-            break;
-          }
-          const crEnd = flEnd + CRASH_PAUSE_SEC;
-          if (epoch < crEnd) {
-            phase = "crashed";
-            phaseStart = flEnd;
-            break;
-          }
-          roundId += 1;
-          phaseStart = crEnd;
-          crashAt = rollCrashPoint(roundId);
-        }
-
-        const prevRound = liveState.round_id;
-        liveState.round_id = roundId;
-        liveState.phase = phase;
-        liveState.phase_started_at = phaseStart;
-        liveState.seconds_per_x = DEFAULT_SECONDS_PER_X;
-        liveState.countdown_sec = COUNTDOWN_SEC;
-        liveState.crash_at = crashAt;
-
-        if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
-          activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
-        }
-        if (activeBet > 0 && activeRoundId !== liveState.round_id) { activeBet = 0; cashedOut = false; }
-
-        renderHistory(historyList);
-        liveBadge.textContent = `ЛОКАЛЬНО #${liveState.round_id}`;
-        liveBadge.style.color = "#ffb86c";
-      }
-    }
-
-    function renderFrame() {
-      const now = Date.now() / 1000 + (liveState.online ? liveState.clock_offset : 0);
-      const elapsed = Math.max(0, now - liveState.phase_started_at);
-
-      if (liveState.phase === "countdown") {
-        const left = Math.max(0, liveState.countdown_sec - elapsed);
+      if (phase === "countdown") {
+        const left = Math.max(0, COUNTDOWN_SEC - elapsed);
         currentMult = 1.0;
+        points = [];
+        updateCurveAndRocket(0);
         multText.className = "mult-text";
         multText.textContent = "1.00x";
-        multSub.textContent = queuedBet > 0
-          ? `Взлёт через ${left.toFixed(1)}с • ставка ${queuedBet}`
-          : `Взлёт через ${left.toFixed(1)}с`;
-        updateCurveAndRocket(0);
-      } else if (liveState.phase === "crashed") {
-        const crashVal = Number(liveState.crash_at || currentMult || 1.0);
-        multText.className = "mult-text crashed";
-        multText.textContent = `${crashVal.toFixed(2)}x`;
-        multSub.textContent = "Ракета упала • ждём следующий раунд";
-        if (!liveState.online) pushHistory(crashVal);
+        multSub.textContent = `Старт через ${left.toFixed(1)}с • можно ставить`;
+        if (elapsed >= COUNTDOWN_SEC) {
+          phase = "flying";
+          phaseStartedAt = now;
+          crashAt = rollCrashPoint();
+          crashRecorded = false;
+          points = [];
+          liveBadge.textContent = `ЭФИР #${roundId}`;
+        }
+      } else if (phase === "flying") {
+        const rawMult = 1.0 + elapsed / SECONDS_PER_X;
+        if (rawMult >= crashAt) {
+          currentMult = crashAt;
+          phase = "crashed";
+          phaseStartedAt = now;
+          if (!crashRecorded) {
+            crashRecorded = true;
+            renderHistory([`${crashAt.toFixed(2)}x`, ...historyList]);
+          }
+          if (betAmount > 0 && betRoundId === roundId && !cashedOut) {
+            betAmount = 0;
+          }
+        } else {
+          currentMult = Number(rawMult.toFixed(2));
+          updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 3.2));
+          if (!cashedOut) {
+            multText.className = "mult-text";
+            multText.textContent = `${currentMult.toFixed(2)}x`;
+            multSub.textContent = (betAmount > 0 && betRoundId === roundId)
+              ? `В игре: ${betAmount}`
+              : "Ракета летит • ставь в любой момент";
+          }
+        }
       } else {
-        const rawMult = 1.0 + elapsed / (liveState.seconds_per_x || DEFAULT_SECONDS_PER_X);
-        const cap = liveState.crash_at ? Math.min(15.0, Number(liveState.crash_at)) : 15.0;
-        currentMult = Math.min(cap, Number(rawMult.toFixed(2)));
-        updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 4.0));
-        if (!cashedOut) {
-          multText.className = "mult-text";
-          multText.textContent = `${currentMult.toFixed(2)}x`;
-          multSub.textContent = (activeBet > 0 && activeRoundId === liveState.round_id)
-            ? `В игре: ${activeBet}`
-            : (liveState.online ? "Прямой эфир • без ставки" : "Медленный эфир (шанс как раньше)");
+        multText.className = "mult-text crashed";
+        multText.textContent = `${crashAt.toFixed(2)}x`;
+        multSub.textContent = "Ракета упала";
+        if (elapsed >= CRASH_PAUSE_SEC) {
+          roundId += 1;
+          phase = "countdown";
+          phaseStartedAt = now;
+          betAmount = 0;
+          cashedOut = false;
+          points = [];
+          updateCurveAndRocket(0);
+          liveBadge.textContent = `ЭФИР #${roundId}`;
         }
       }
 
@@ -725,8 +658,6 @@
     syncStarsUI(selectedStars, true);
     saveStats();
     renderHistory(historyList);
-    fetchLive();
-    setInterval(fetchLive, 1500);
     requestAnimationFrame(renderFrame);
   </script>
 </body>
