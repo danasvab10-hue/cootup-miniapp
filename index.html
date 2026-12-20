@@ -1,664 +1,95 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>cootUP</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #070514;
-      --card: rgba(24, 18, 56, 0.88);
-      --text: #f5f6ff;
-      --muted: #a3a8d6;
-      --border: rgba(173, 120, 255, 0.35);
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at 75% 12%, rgba(255, 45, 166, 0.25), transparent 45%),
-        radial-gradient(circle at 20% 35%, rgba(110, 56, 255, 0.32), transparent 50%),
-        var(--bg);
-      display: flex;
-      justify-content: center;
-      padding: 14px 14px 96px;
-      overflow-x: hidden;
-    }
-
-    .app { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
-    .hidden { display: none !important; }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px 14px;
-    }
-
-    .balance-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-
-    .history-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 4px 2px;
-      scrollbar-width: none;
-    }
-    .history-bar::-webkit-scrollbar { display: none; }
-
-    .hist-pill {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(30, 24, 68, 0.92);
-    }
-    .hist-pill.low { color: #ff6b8b; }
-    .hist-pill.mid { color: #b98cff; }
-    .hist-pill.high { color: #4dffb5; }
-
-    .crash-stage {
-      position: relative;
-      height: 290px;
-      border-radius: 24px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background:
-        radial-gradient(circle at 50% 75%, rgba(164, 70, 255, 0.32), transparent 60%),
-        linear-gradient(180deg, #070515 0%, #17103a 100%);
-    }
-
-    .curve-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    .mult-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 4;
-    }
-
-    .mult-text {
-      font-size: 52px;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 24px rgba(157, 60, 255, 0.75);
-    }
-    .mult-text.crashed { color: #ff4d79; text-shadow: 0 0 24px rgba(255, 77, 121, 0.8); }
-    .mult-text.cashed { color: #4dffb5; text-shadow: 0 0 24px rgba(77, 255, 181, 0.8); }
-
-    .mult-sub { font-size: 13px; color: var(--muted); margin-top: 4px; font-weight: 700; }
-
-    .rocket-flight {
-      position: absolute;
-      left: 18px;
-      bottom: 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform-origin: center;
-      z-index: 3;
-    }
-
-    .rocket-emoji { font-size: 54px; line-height: 1; transform: rotate(45deg); }
-    .flame {
-      width: 14px;
-      height: 26px;
-      margin-top: -10px;
-      border-radius: 0 0 12px 12px;
-      background: linear-gradient(180deg, #fff3a1, #ff8a00 55%, #ff2e55);
-      transform: rotate(45deg);
-    }
-
-    .bet-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .bet-input {
-      width: 100%;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: rgba(10, 8, 26, 0.9);
-      color: #fff;
-      padding: 12px;
-      font-size: 18px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .quick-bets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .q-btn {
-      border: 1px solid var(--border);
-      background: rgba(34, 26, 78, 0.9);
-      color: #fff;
-      border-radius: 12px;
-      padding: 9px 4px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .main-action {
-      width: 100%;
-      border: 0;
-      border-radius: 16px;
-      padding: 15px;
-      font-size: 18px;
-      font-weight: 900;
-      color: #fff;
-      cursor: pointer;
-      background: linear-gradient(90deg, #ff1e9e, #7d4cff);
-      box-shadow: 0 10px 26px rgba(157, 60, 255, 0.4);
-    }
-    .main-action.cashout {
-      background: linear-gradient(90deg, #00d68f, #00a8ff);
-      color: #061018;
-    }
-    .main-action.locked { opacity: 0.65; cursor: default; }
-
-    .neon-menu { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
-    .neon-btn {
-      width: 100%; min-height: 106px; border: 2px solid rgba(235,175,255,0.7);
-      border-radius: 999px; padding: 18px 24px; display: flex; align-items: center; gap: 16px;
-      color: #fff; font-size: 30px; font-weight: 800; cursor: pointer;
-      background: linear-gradient(95deg, #ff1e9e 0%, #9d3cff 50%, #3c5cff 100%);
-    }
-
-    .back-btn {
-      border: 1px solid var(--border); background: rgba(29,22,66,0.9);
-      color: #fff; border-radius: 12px; padding: 9px 14px; font-weight: 700; cursor: pointer;
-    }
-
-    .empty-box {
-      min-height: 240px; border: 1px dashed var(--border); border-radius: 22px;
-      background: var(--card); display: flex; flex-direction: column; gap: 12px;
-      align-items: center; justify-content: center; color: var(--muted);
-      padding: 20px; text-align: center;
-    }
-
-    .stars-panel {
-      background: linear-gradient(180deg, rgba(48, 44, 102, 0.85), rgba(20, 22, 50, 0.96));
-      border: 1px solid rgba(148, 156, 255, 0.28);
-      border-radius: 24px;
-      padding: 16px;
-    }
-    .amount-box {
-      background: rgba(12, 14, 34, 0.82);
-      border: 1px solid rgba(148, 156, 255, 0.22);
-      border-radius: 20px;
-      padding: 18px 14px;
-      text-align: center;
-    }
-    .amount-caption { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
-    .amount-big { font-size: 36px; font-weight: 800; margin: 6px 0; font-variant-numeric: tabular-nums; }
-    .amount-hint { font-size: 12px; color: var(--muted); }
-    #starsSlider { width: 100%; margin-top: 14px; accent-color: #9687ff; cursor: pointer; }
-    .slider-marks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-    .quick-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; font-size: 14px; font-weight: 700; }
-    .customize-btn { border: 1px solid rgba(148, 156, 255, 0.35); background: rgba(124, 108, 255, 0.24); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
-    .custom-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .custom-row input { flex: 1; border-radius: 12px; border: 1px solid rgba(148, 156, 255, 0.35); background: rgba(12, 14, 34, 0.9); color: #fff; padding: 10px 12px; font-size: 14px; }
-    .apply-btn { border: 0; border-radius: 12px; padding: 0 16px; background: #7c6cff; color: #fff; font-weight: 700; cursor: pointer; }
-    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .preset-btn { border: 1px solid rgba(148, 156, 255, 0.24); background: rgba(24, 26, 62, 0.9); color: #fff; border-radius: 14px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .preset-btn.active { background: rgba(124, 108, 255, 0.35); border-color: #b4a9ff; }
-    .pay-btn { width: 100%; margin-top: 14px; border: 0; border-radius: 16px; padding: 15px; font-size: 16px; font-weight: 800; color: #fff; background: linear-gradient(90deg, #7f73ff 0%, #a494ff 100%); cursor: pointer; }
-    .status-note { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
-
-    .bottom-nav {
-      position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
-      width: calc(100% - 28px); max-width: 420px; display: grid; grid-template-columns: repeat(4, 1fr);
-      gap: 6px; padding: 6px; border-radius: 22px; background: rgba(15,11,38,0.96);
-      border: 1px solid var(--border); z-index: 25;
-    }
-    .nav-btn {
-      border: 0; border-radius: 16px; background: transparent; color: var(--muted);
-      padding: 9px 4px; font-size: 12px; font-weight: 700; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-    }
-    .nav-btn.active { background: #5a2cff; color: #fff; }
-  </style>
-</head>
-<body>
-  <main class="app">
-    <header class="top-bar">
-      <span style="color:var(--muted);font-size:13px;font-weight:700;">БАЛАНС • УР. <span id="lvlText">1</span></span>
-      <span id="balanceText" class="balance-val">500</span>
-    </header>
-
-    <section id="tab-game">
-      <div class="neon-menu">
-        <button id="openUpgradeBtn" class="neon-btn" type="button"><span>📈</span><span>Апгрейд</span></button>
-        <button id="openRocketBtn" class="neon-btn" type="button"><span>🚀</span><span>Ракета</span></button>
-      </div>
-    </section>
-
-    <section id="screen-upgrade" class="hidden">
-      <button id="backUpgrade" class="back-btn" type="button">← Назад</button>
-      <div class="empty-box" style="margin-top:12px;">
-        <div style="font-size:18px;font-weight:800;color:#fff;">Уровень <span id="upgradeLvlText">1</span></div>
-        <div>Пассивный доход: +<span id="passiveText">1</span> монет/сек</div>
-        <button id="buyUpgradeBtn" class="main-action" style="max-width:260px;" type="button">
-          Прокачать (<span id="upgradeCostText">10</span>)
-        </button>
-      </div>
-    </section>
-
-    <section id="screen-rocket" class="hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">ЭФИР #1</span>
-      </div>
-
-      <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
-
-      <div class="crash-stage" style="margin-top:10px;">
-        <svg class="curve-svg" viewBox="0 0 400 290" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="lineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ff1e9e" />
-              <stop offset="100%" stop-color="#4dffb5" />
-            </linearGradient>
-          </defs>
-          <path id="curveArea" d="" fill="rgba(157, 60, 255, 0.22)"></path>
-          <path id="curveLine" d="" fill="none" stroke="url(#lineGrad)" stroke-width="5" stroke-linecap="round"></path>
-        </svg>
-
-        <div class="mult-overlay">
-          <div id="multText" class="mult-text">1.00x</div>
-          <div id="multSub" class="mult-sub">Ракета летит • ставь в любой момент</div>
-        </div>
-
-        <div id="rocketFlight" class="rocket-flight">
-          <div class="rocket-emoji">🚀</div>
-          <div class="flame"></div>
-        </div>
-      </div>
-
-      <div class="bet-card" style="margin-top:10px;">
-        <input id="betInput" class="bet-input" type="number" min="1" value="50" />
-        <div class="quick-bets">
-          <button class="q-btn" type="button" data-bet="10">10</button>
-          <button class="q-btn" type="button" data-bet="50">50</button>
-          <button class="q-btn" type="button" data-bet="100">100</button>
-          <button class="q-btn" type="button" id="halfBtn">1/2</button>
-        </div>
-        <button id="actionBtn" class="main-action" type="button">Сделать ставку</button>
-      </div>
-    </section>
-
-    <section id="tab-stars" class="hidden">
-      <div class="stars-panel">
-        <div class="amount-box">
-          <div class="amount-caption">AMOUNT IN STARS</div>
-          <div class="amount-big"><span id="starsAmountText">2 000</span> ⭐</div>
-          <div class="amount-hint">Курс: 1 ⭐ = <span id="starsRateText">10</span> монет</div>
-        </div>
-        <input id="starsSlider" type="range" min="0" max="1000" value="750" />
-        <div class="slider-marks">
-          <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
-        </div>
-        <div class="quick-head">
-          <span>Быстрый выбор суммы</span>
-          <button id="starsCustomizeBtn" class="customize-btn" type="button">✎ Customize</button>
-        </div>
-        <div id="customAmountRow" class="custom-row hidden">
-          <input id="starsCustomInput" type="number" min="1" max="10000" placeholder="1 – 10000" />
-          <button id="starsApplyCustom" class="apply-btn" type="button">Ок</button>
-        </div>
-        <div class="preset-grid">
-          <button type="button" class="preset-btn" data-val="100">100 ⭐</button>
-          <button type="button" class="preset-btn" data-val="250">250 ⭐</button>
-          <button type="button" class="preset-btn" data-val="500">500 ⭐</button>
-          <button type="button" class="preset-btn" data-val="1000">1 000 ⭐</button>
-          <button type="button" class="preset-btn" data-val="2500">2 500 ⭐</button>
-          <button type="button" class="preset-btn" data-val="5000">5 000 ⭐</button>
-        </div>
-        <button id="starsPayBtn" class="pay-btn" type="button">
-          Оплатить <span id="starsPayAmount">2 000</span> ⭐ (+<span id="starsCoinsPreview">20 000</span> монет)
-        </button>
-        <div id="starsStatus" class="status-note"></div>
-      </div>
-    </section>
-
-    <section id="tab-custom1" class="hidden"><div class="empty-box">Слот 3 — скоро</div></section>
-    <section id="tab-custom2" class="hidden"><div class="empty-box">Слот 4 — скоро</div></section>
-  </main>
-
-  <nav class="bottom-nav">
-    <button class="nav-btn active" type="button" data-tab="game"><span>🚀</span><span>Игра</span></button>
-    <button class="nav-btn" type="button" data-tab="stars"><span>⭐</span><span>Звёзды</span></button>
-    <button class="nav-btn" type="button" data-tab="custom1"><span>🧩</span><span>Слот 3</span></button>
-    <button class="nav-btn" type="button" data-tab="custom2"><span>⚙️</span><span>Слот 4</span></button>
-  </nav>
-
-  <script>
-    const COINS_PER_STAR = 10;
-    const SECONDS_PER_X = 12.0; // Медленный полёт как раньше
-    const COUNTDOWN_SEC = 4.0;
-    const CRASH_PAUSE_SEC = 2.4;
-
-    const tg = window.Telegram && window.Telegram.WebApp;
-    try { tg?.ready(); tg?.expand(); } catch (_) {}
-
-    let balance = Number(localStorage.getItem("cootup_score") ?? 500);
-    if (!Number.isFinite(balance)) balance = 500;
-    let lvl = Number(localStorage.getItem("cootup_lvl") ?? 1);
-    if (!Number.isFinite(lvl) || lvl < 1) lvl = 1;
-
-    const balanceText = document.getElementById("balanceText");
-    const lvlText = document.getElementById("lvlText");
-    const upgradeLvlText = document.getElementById("upgradeLvlText");
-    const passiveText = document.getElementById("passiveText");
-    const upgradeCostText = document.getElementById("upgradeCostText");
-    const liveBadge = document.getElementById("liveBadge");
-    const historyBar = document.getElementById("historyBar");
-    const multText = document.getElementById("multText");
-    const multSub = document.getElementById("multSub");
-    const rocketFlight = document.getElementById("rocketFlight");
-    const curveLine = document.getElementById("curveLine");
-    const curveArea = document.getElementById("curveArea");
-    const betInput = document.getElementById("betInput");
-    const actionBtn = document.getElementById("actionBtn");
-
-    function upgradeCost() { return lvl * 10; }
-
-    function saveStats() {
-      localStorage.setItem("cootup_score", String(Math.floor(balance)));
-      localStorage.setItem("cootup_lvl", String(lvl));
-      balanceText.textContent = String(Math.floor(balance));
-      lvlText.textContent = String(lvl);
-      upgradeLvlText.textContent = String(lvl);
-      passiveText.textContent = String(lvl);
-      upgradeCostText.textContent = String(upgradeCost());
-    }
-
-    // Прежний взвешенный шанс выпадения иксов
-    function rollCrashPoint() {
-      const r = Math.random();
-      if (r < 0.52) return Number((1.10 + (r / 0.52) * 0.80).toFixed(2));      // 52%: 1.10x - 1.90x
-      if (r < 0.85) return Number((1.95 + ((r - 0.52) / 0.33) * 2.05).toFixed(2)); // 33%: 1.95x - 4.00x
-      if (r < 0.96) return Number((4.10 + ((r - 0.85) / 0.11) * 3.90).toFixed(2)); // 11%: 4.10x - 8.00x
-      return Number((8.20 + ((r - 0.96) / 0.04) * 6.80).toFixed(2));               // 4%:  8.20x - 15.00x
-    }
-
-    let historyList = JSON.parse(localStorage.getItem("cootup_hist") || "null") || [
-      "1.42x", "2.18x", "1.19x", "3.05x", "1.64x", "5.12x"
-    ];
-    let lastHistoryKey = "";
-
-    function renderHistory(items) {
-      const clean = items.slice(0, 12);
-      const key = clean.join(",");
-      if (key === lastHistoryKey) return;
-      lastHistoryKey = key;
-      historyList = clean;
-      localStorage.setItem("cootup_hist", JSON.stringify(historyList));
-      historyBar.innerHTML = historyList.map((item) => {
-        const num = parseFloat(item);
-        const cls = num < 1.5 ? "low" : num < 3 ? "mid" : "high";
-        return `<span class="hist-pill ${cls}">${item}</span>`;
-      }).join("");
-    }
-
-    let roundId = 1;
-    let phase = "flying"; // Ракета сама взлетает сразу
-    let phaseStartedAt = performance.now() / 1000;
-    let crashAt = rollCrashPoint();
-    let currentMult = 1.0;
-    let crashRecorded = false;
-
-    // Ставка игрока: можно поставить в любой момент до падения
-    let betAmount = 0;
-    let betRoundId = 0;
-    let cashedOut = false;
-    let points = [];
-
-    function updateCurveAndRocket(progress) {
-      const p = Math.max(0, Math.min(1, progress));
-      const startX = 28, startY = 262, endX = 365, endY = 58;
-      const x = startX + p * (endX - startX);
-      const y = startY - Math.pow(p, 1.2) * (startY - endY);
-
-      points.push([x, y]);
-      if (points.length > 90) points.shift();
-
-      if (points.length === 0 || p === 0) {
-        curveLine.setAttribute("d", "");
-        curveArea.setAttribute("d", "");
-      } else {
-        const lineD = points.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(" ");
-        const last = points[points.length - 1];
-        const areaD = `${lineD} L ${last[0].toFixed(1)} ${startY} L ${startX} ${startY} Z`;
-        curveLine.setAttribute("d", lineD);
-        curveArea.setAttribute("d", areaD);
-      }
-
-      const parent = rocketFlight.parentElement;
-      const scaleX = (parent?.clientWidth || 380) / 400;
-      const scaleY = (parent?.clientHeight || 290) / 290;
-      rocketFlight.style.transform = `translate(${(x - startX) * scaleX}px, ${(y - startY) * scaleY}px)`;
-    }
-
-    function syncButton() {
-      actionBtn.classList.remove("cashout", "locked");
-      if (betAmount > 0 && betRoundId === roundId && !cashedOut && phase !== "crashed") {
-        actionBtn.textContent = `Забрать (${Math.floor(betAmount * currentMult)})`;
-        actionBtn.classList.add("cashout");
-      } else if (betAmount > 0 && betRoundId === roundId && cashedOut) {
-        actionBtn.textContent = "Забрано • поставить снова";
-      } else if (phase === "crashed") {
-        actionBtn.textContent = "Падение • ждём старт";
-        actionBtn.classList.add("locked");
-      } else {
-        actionBtn.textContent = "Сделать ставку";
-      }
-    }
-
-    function onActionClick() {
-      if (phase === "crashed") return;
-
-      // Если уже есть активная ставка в этом раунде — забираем
-      if (betAmount > 0 && betRoundId === roundId && !cashedOut) {
-        cashedOut = true;
-        const win = Math.floor(betAmount * currentMult);
-        balance += win;
-        saveStats();
-        multText.className = "mult-text cashed";
-        multSub.textContent = `Забрал +${win} (${currentMult.toFixed(2)}x)`;
-        syncButton();
-        return;
-      }
-
-      // Иначе игрок сам выбирает момент и делает ставку
-      const bet = Math.floor(Number(betInput.value));
-      if (!bet || bet <= 0 || bet > balance) {
-        multSub.textContent = "Неверная ставка или не хватает баланса";
-        return;
-      }
-      balance -= bet;
-      betAmount = bet;
-      betRoundId = roundId;
-      cashedOut = false;
-      saveStats();
-      multSub.textContent = `В игре: ${betAmount} • жми Забрать`;
-      syncButton();
-    }
-
-    function renderFrame(nowMs) {
-      const now = nowMs / 1000;
-      const elapsed = Math.max(0, now - phaseStartedAt);
-
-      if (phase === "countdown") {
-        const left = Math.max(0, COUNTDOWN_SEC - elapsed);
-        currentMult = 1.0;
-        points = [];
-        updateCurveAndRocket(0);
-        multText.className = "mult-text";
-        multText.textContent = "1.00x";
-        multSub.textContent = `Старт через ${left.toFixed(1)}с • можно ставить`;
-        if (elapsed >= COUNTDOWN_SEC) {
-          phase = "flying";
-          phaseStartedAt = now;
-          crashAt = rollCrashPoint();
-          crashRecorded = false;
-          points = [];
-          liveBadge.textContent = `ЭФИР #${roundId}`;
-        }
-      } else if (phase === "flying") {
-        const rawMult = 1.0 + elapsed / SECONDS_PER_X;
-        if (rawMult >= crashAt) {
-          currentMult = crashAt;
-          phase = "crashed";
-          phaseStartedAt = now;
-          if (!crashRecorded) {
-            crashRecorded = true;
-            renderHistory([`${crashAt.toFixed(2)}x`, ...historyList]);
-          }
-          if (betAmount > 0 && betRoundId === roundId && !cashedOut) {
-            betAmount = 0;
-          }
-        } else {
-          currentMult = Number(rawMult.toFixed(2));
-          updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 3.2));
-          if (!cashedOut) {
-            multText.className = "mult-text";
-            multText.textContent = `${currentMult.toFixed(2)}x`;
-            multSub.textContent = (betAmount > 0 && betRoundId === roundId)
-              ? `В игре: ${betAmount}`
-              : "Ракета летит • ставь в любой момент";
-          }
-        }
-      } else {
-        multText.className = "mult-text crashed";
-        multText.textContent = `${crashAt.toFixed(2)}x`;
-        multSub.textContent = "Ракета упала";
-        if (elapsed >= CRASH_PAUSE_SEC) {
-          roundId += 1;
-          phase = "countdown";
-          phaseStartedAt = now;
-          betAmount = 0;
-          cashedOut = false;
-          points = [];
-          updateCurveAndRocket(0);
-          liveBadge.textContent = `ЭФИР #${roundId}`;
-        }
-      }
-
-      syncButton();
-      requestAnimationFrame(renderFrame);
-    }
-
-    actionBtn.addEventListener("click", onActionClick);
-    document.querySelectorAll(".q-btn[data-bet]").forEach((b) => b.addEventListener("click", () => { betInput.value = b.dataset.bet; }));
-    document.getElementById("halfBtn").addEventListener("click", () => { betInput.value = String(Math.max(1, Math.floor(balance / 2))); });
-
-    document.getElementById("buyUpgradeBtn").addEventListener("click", () => {
-      const cost = upgradeCost();
-      if (balance < cost) return;
-      balance -= cost;
-      lvl += 1;
-      saveStats();
-    });
-
-    setInterval(() => {
-      balance += lvl;
-      saveStats();
-    }, 1000);
-
-    const screens = {
-      game: document.getElementById("tab-game"),
-      upgrade: document.getElementById("screen-upgrade"),
-      rocket: document.getElementById("screen-rocket"),
-      stars: document.getElementById("tab-stars"),
-      custom1: document.getElementById("tab-custom1"),
-      custom2: document.getElementById("tab-custom2"),
-    };
-    const navBtns = [...document.querySelectorAll(".nav-btn")];
-
-    function showScreen(name, navName = null) {
-      Object.values(screens).forEach((el) => el.classList.add("hidden"));
-      screens[name]?.classList.remove("hidden");
-      if (navName) navBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === navName));
-    }
-
-    navBtns.forEach((b) => b.addEventListener("click", () => showScreen(b.dataset.tab, b.dataset.tab)));
-    document.getElementById("openUpgradeBtn").addEventListener("click", () => showScreen("upgrade", "game"));
-    document.getElementById("openRocketBtn").addEventListener("click", () => showScreen("rocket", "game"));
-    document.getElementById("backUpgrade").addEventListener("click", () => showScreen("game", "game"));
-    document.getElementById("backRocket").addEventListener("click", () => showScreen("game", "game"));
-
-    const starsSlider = document.getElementById("starsSlider");
-    const starsAmountText = document.getElementById("starsAmountText");
-    const starsPayAmount = document.getElementById("starsPayAmount");
-    const starsCoinsPreview = document.getElementById("starsCoinsPreview");
-    const presetButtons = [...document.querySelectorAll(".preset-btn")];
-    const customizeBtn = document.getElementById("starsCustomizeBtn");
-    const customRow = document.getElementById("customAmountRow");
-    const customInput = document.getElementById("starsCustomInput");
-    const applyCustomBtn = document.getElementById("starsApplyCustom");
-    const payBtn = document.getElementById("starsPayBtn");
-    const starsStatus = document.getElementById("starsStatus");
-
-    let selectedStars = 2000;
-    const fmt = (n) => Number(n).toLocaleString("ru-RU").replace(",", " ");
-    const sliderToStars = (pos) => Math.max(1, Math.min(10000, Math.round(Math.pow(10000, pos / 1000))));
-    const starsToSlider = (val) => Math.round((Math.log10(Math.max(1, Math.min(10000, val))) / 4) * 1000);
-
-    function syncStarsUI(val, syncSlider = true) {
-      selectedStars = Math.max(1, Math.min(10000, Math.round(Number(val) || 1)));
-      const coins = selectedStars * COINS_PER_STAR;
-      starsAmountText.textContent = fmt(selectedStars);
-      starsPayAmount.textContent = fmt(selectedStars);
-      starsCoinsPreview.textContent = fmt(coins);
-      if (syncSlider) starsSlider.value = String(starsToSlider(selectedStars));
-      presetButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.val) === selectedStars));
-    }
-
-    starsSlider.addEventListener("input", () => syncStarsUI(sliderToStars(Number(starsSlider.value)), false));
-    presetButtons.forEach((btn) => btn.addEventListener("click", () => syncStarsUI(Number(btn.dataset.val), true)));
-    customizeBtn.addEventListener("click", () => { customRow.classList.toggle("hidden"); customInput.value = String(selectedStars); customInput.focus(); });
-    applyCustomBtn.addEventListener("click", () => { syncStarsUI(customInput.value, true); customRow.classList.add("hidden"); });
-
-    payBtn.addEventListener("click", () => {
-      const coinsToAdd = selectedStars * COINS_PER_STAR;
-      balance += coinsToAdd;
-      saveStats();
-      starsStatus.textContent = `Тест: +${fmt(coinsToAdd)} монет (баланс: ${fmt(Math.floor(balance))}).`;
-    });
-
-    syncStarsUI(selectedStars, true);
+// Состояние ставок по номеру раунда
+let betAmount = 0;
+let betPlacedRoundId = 0;   // в каком раунде уже была ставка
+let cashedOutRoundId = 0;   // в каком раунде уже забрали выигрыш
+
+function getCurrentRoundId() {
+  // Если подключён общий эфир /live — берём live.round_id, иначе локальный roundId
+  return typeof live !== "undefined" && live.online ? live.round_id : roundId;
+}
+
+function getCurrentPhase() {
+  return typeof live !== "undefined" && live.online ? live.phase : phase;
+}
+
+function syncButton() {
+  const rid = getCurrentRoundId();
+  const ph = getCurrentPhase();
+
+  const hasActiveBet = betAmount > 0 && betPlacedRoundId === rid && cashedOutRoundId !== rid;
+  const alreadyCashedThisRound = cashedOutRoundId === rid;
+  const alreadyBetThisRound = betPlacedRoundId === rid;
+
+  actionBtn.classList.remove("cashout", "locked");
+  actionBtn.disabled = false;
+
+  if (hasActiveBet && ph !== "crashed") {
+    actionBtn.textContent = `Забрать (${Math.floor(betAmount * currentMult)})`;
+    actionBtn.classList.add("cashout");
+    return;
+  }
+
+  // Уже забрал в этом раунде -> блокируем ставку до следующего раунда
+  if (alreadyCashedThisRound) {
+    actionBtn.textContent = "Забрано • жди след. раунд";
+    actionBtn.classList.add("locked");
+    actionBtn.disabled = true;
+    return;
+  }
+
+  // Уже ставил в этом раунде и сгорел / ждёт итог
+  if (alreadyBetThisRound) {
+    actionBtn.textContent = "Ставка уже была в раунде";
+    actionBtn.classList.add("locked");
+    actionBtn.disabled = true;
+    return;
+  }
+
+  if (ph === "crashed") {
+    actionBtn.textContent = "Падение • ждём след. раунд";
+    actionBtn.classList.add("locked");
+    actionBtn.disabled = true;
+    return;
+  }
+
+  actionBtn.textContent = "Сделать ставку";
+}
+
+function onActionClick() {
+  const rid = getCurrentRoundId();
+  const ph = getCurrentPhase();
+
+  // Повторно ставить в том же раунде после кэшаута запрещено
+  if (cashedOutRoundId === rid || betPlacedRoundId === rid) {
+    syncButton();
+    return;
+  }
+
+  // Забрать активную ставку
+  if (betAmount > 0 && ph !== "crashed") {
+    cashedOutRoundId = rid;
+    const win = Math.floor(betAmount * currentMult);
+    balance += win;
+    betAmount = 0;
     saveStats();
-    renderHistory(historyList);
-    requestAnimationFrame(renderFrame);
-  </script>
-</body>
-</html>
+    multText.className = "mult-text cashed";
+    multSub.textContent = `Забрал +${win} (${currentMult.toFixed(2)}x) • жди след. раунд`;
+    syncButton();
+    return;
+  }
+
+  // Новая ставка (только если ещё не ставил и не забирал в этом раунде)
+  if (ph === "crashed") return;
+  const bet = Math.floor(Number(betInput.value));
+  if (!bet || bet <= 0 || bet > balance) {
+    multSub.textContent = "Неверная ставка или не хватает баланса";
+    return;
+  }
+
+  balance -= bet;
+  betAmount = bet;
+  betPlacedRoundId = rid;
+  saveStats();
+  multSub.textContent = `В игре: ${betAmount} • жми Забрать`;
+  syncButton();
+}
