@@ -258,7 +258,7 @@
     <section id="screen-rocket" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">БЕЗ ОЖИДАНИЯ • +1x / 5с • 70% 1x</span>
+        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">ВЗЛЁТ ЧЕРЕЗ 5С • +1x / 5с</span>
       </div>
 
       <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
@@ -266,7 +266,7 @@
       <div class="crash-stage" style="margin-top:10px;">
         <div class="mult-overlay">
           <div id="multText" class="mult-text">1.00x</div>
-          <div id="multSub" class="mult-sub">Ставь и запускай сразу</div>
+          <div id="multSub" class="mult-sub">Взлёт через 5.0с</div>
         </div>
         <div id="rocketFlight" class="rocket-flight">
           <div class="rocket-emoji">🚀</div>
@@ -282,7 +282,7 @@
           <button class="q-btn" type="button" data-bet="100">100</button>
           <button class="q-btn" type="button" id="halfBtn">1/2</button>
         </div>
-        <button id="actionBtn" class="main-action" type="button">Старт</button>
+        <button id="actionBtn" class="main-action" type="button">Сделать ставку</button>
       </div>
     </section>
 
@@ -336,6 +336,7 @@
     tg?.ready(); tg?.expand();
 
     const SECONDS_PER_X = 5;
+    const LAUNCH_DELAY_SEC = 5;
     const COINS_PER_STAR = 10;
 
     const CRASH_TABLE = [
@@ -367,8 +368,9 @@
     const betInput = document.getElementById("betInput");
     const actionBtn = document.getElementById("actionBtn");
 
-    let flying = false;
-    let flightStart = performance.now();
+    // "countdown" (5 сек до взлёта) -> "flying" (полёт)
+    let phase = "countdown";
+    let phaseStart = performance.now();
     let crashAt = 1.0;
     let mult = 1.0;
     let activeBet = 0;
@@ -411,30 +413,38 @@
 
     function syncButton() {
       actionBtn.classList.remove("cashout");
-      if (flying && activeBet > 0) {
+      if (phase === "flying" && activeBet > 0) {
         actionBtn.textContent = `Забрать (${Math.floor(activeBet * mult)})`;
         actionBtn.classList.add("cashout");
       } else {
-        actionBtn.textContent = "Старт";
+        actionBtn.textContent = "Сделать ставку";
       }
     }
 
-    function startFlight(betAmount, now) {
-      activeBet = betAmount;
-      flying = true;
-      flightStart = now;
+    function enterCountdown(now) {
+      phase = "countdown";
+      phaseStart = now;
+      mult = 1.0;
+      setRocketPos(0);
+      multText.className = "mult-text";
+      multText.textContent = "1.00x";
+      syncButton();
+    }
+
+    function enterFlying(now) {
+      phase = "flying";
+      phaseStart = now;
       crashAt = pickCrashPoint();
       mult = 1.0;
       setRocketPos(0);
       multText.className = "mult-text";
       multText.textContent = "1.00x";
-      multSub.textContent = activeBet > 0 ? `В игре: ${activeBet}` : "Ракета летит • жми Старт";
+      multSub.textContent = activeBet > 0 ? `В игре: ${activeBet}` : "Ракета летит";
       syncButton();
     }
 
     function onActionClick() {
-      const now = performance.now();
-      if (flying && activeBet > 0) {
+      if (phase === "flying" && activeBet > 0) {
         const win = Math.floor(activeBet * mult);
         balance += win;
         activeBet = 0;
@@ -451,32 +461,46 @@
         return;
       }
 
+      if (activeBet > 0) {
+        multSub.textContent = "Ставка уже активна в этом полёте";
+        return;
+      }
+
       balance -= bet;
+      activeBet = bet;
       saveBalance();
-      startFlight(bet, now);
+      multSub.textContent = phase === "countdown"
+        ? `Ставка ${bet} ждёт взлёт`
+        : `В игре: ${activeBet}`;
+      syncButton();
     }
 
     function loop(now) {
-      if (!flying) {
-        startFlight(0, now);
-      }
+      const elapsed = (now - phaseStart) / 1000;
 
-      const elapsed = (now - flightStart) / 1000;
-      mult = Math.min(15.0, Number((1 + elapsed / SECONDS_PER_X).toFixed(2)));
-      multText.textContent = `${mult.toFixed(2)}x`;
-      setRocketPos(Math.min(1, elapsed / (SECONDS_PER_X * 4)));
-      syncButton();
-
-      if (mult >= crashAt) {
-        history.unshift(`${crashAt.toFixed(2)}x`);
-        renderHistory();
-        multText.className = "mult-text crashed";
-        multText.textContent = `${crashAt.toFixed(2)}x`;
+      if (phase === "countdown") {
+        const left = Math.max(0, LAUNCH_DELAY_SEC - elapsed);
         multSub.textContent = activeBet > 0
-          ? `Улетела! Сгорело ${activeBet}`
-          : `Улетела на ${crashAt.toFixed(2)}x`;
-        activeBet = 0;
-        startFlight(0, now);
+          ? `Взлёт через ${left.toFixed(1)}с • ставка ${activeBet}`
+          : `Взлёт через ${left.toFixed(1)}с`;
+        if (elapsed >= LAUNCH_DELAY_SEC) enterFlying(now);
+      } else {
+        mult = Math.min(15.0, Number((1 + elapsed / SECONDS_PER_X).toFixed(2)));
+        multText.textContent = `${mult.toFixed(2)}x`;
+        setRocketPos(Math.min(1, elapsed / (SECONDS_PER_X * 4)));
+        syncButton();
+
+        if (mult >= crashAt) {
+          history.unshift(`${crashAt.toFixed(2)}x`);
+          renderHistory();
+          multText.className = "mult-text crashed";
+          multText.textContent = `${crashAt.toFixed(2)}x`;
+          multSub.textContent = activeBet > 0
+            ? `Улетела! Сгорело ${activeBet}`
+            : `Улетела на ${crashAt.toFixed(2)}x`;
+          activeBet = 0;
+          enterCountdown(now);
+        }
       }
 
       requestAnimationFrame(loop);
@@ -550,7 +574,7 @@
     syncStarsUI(selectedStars, true);
     saveBalance();
     renderHistory();
-    startFlight(0, performance.now());
+    enterCountdown(performance.now());
     requestAnimationFrame(loop);
   </script>
 </body>
