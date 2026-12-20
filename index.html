@@ -674,23 +674,49 @@
 
     document.getElementById("payStarsBtn").onclick = async () => {
       const stars = Number(shopSlider.value);
+const initData = (tg && tg.initData) || "";
+      const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || undefined;
       shopStatus.textContent = "Запрашиваем инвойс у бота...";
       try {
         const res = await fetch(`${API_BASE}/api/create-invoice`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Init-Data": (tg && tg.initData) || "" },
-          body: JSON.stringify({ stars })
+          headers: {
+            "Content-Type": "application/json",
+            "X-Telegram-Init-Data": initData,
+            "X-Init-Data": initData
+          },
+          body: JSON.stringify({ stars, user_id: userId, init_data: initData })
         });
         if (!res.ok) throw new Error();
-        const { invoice_url } = await res.json();
-        tg.openInvoice(invoice_url, (status) => {
-          shopStatus.textContent = status === "paid" ? "Оплачено! Баланс обновит бот." : `Статус: ${status}`;
+        const data = await res.json();
+        const invoiceLink = data.invoice_url || data.invoice_link;
+        if (!invoiceLink) throw new Error();
+        tg.openInvoice(invoiceLink, async (status) => {
+          if (status === "paid") {
+            shopStatus.textContent = "Оплачено! Обновляем баланс...";
+            await new Promise((r) => setTimeout(r, 1200));
+            try {
+              const bRes = await fetch(`${API_BASE}/api/balance${userId ? `?user_id=${encodeURIComponent(userId)}` : ""}`, {
+                headers: initData ? { "X-Telegram-Init-Data": initData } : {}
+              });
+              if (bRes.ok) {
+                const bData = await bRes.json();
+                if (typeof bData.balance_cents === "number") cents = Math.max(0, Math.round(bData.balance_cents));
+                else if (typeof bData.balance === "number") cents = Math.max(0, Math.round(bData.balance * 100));
+                saveCents();
+                renderBal();
+              }
+              shopStatus.textContent = "Баланс обновлён.";
+            } catch {
+              shopStatus.textContent = "Оплачено! Баланс обновит бот.";
+            }
+          } else {
+            shopStatus.textContent = `Статус: ${status}`;
+          }
         });
       } catch {
         shopStatus.textContent = "Бэкенд не подключён — для теста в боте работает /buy <число>.";
       }
-    };
-
     renderBal();
     renderHistory();
     renderPlayers();
