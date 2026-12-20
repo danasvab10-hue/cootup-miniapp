@@ -8,7 +8,7 @@
   <style>
     :root {
       --bg: #070514;
-      --card: rgba(24, 18, 56, 0.85);
+      --card: rgba(24, 18, 56, 0.88);
       --text: #f5f6ff;
       --muted: #a3a8d6;
       --border: rgba(173, 120, 255, 0.35);
@@ -198,13 +198,14 @@
     }
 
     .empty-box {
-      min-height: 260px; border: 1px dashed var(--border); border-radius: 22px;
-      background: var(--card); display: grid; place-items: center; color: var(--muted);
+      min-height: 240px; border: 1px dashed var(--border); border-radius: 22px;
+      background: var(--card); display: flex; flex-direction: column; gap: 12px;
+      align-items: center; justify-content: center; color: var(--muted);
       padding: 20px; text-align: center;
     }
 
     .stars-panel {
-      background: linear-gradient(180deg, rgba(48, 44, 102, 0.82), rgba(20, 22, 50, 0.95));
+      background: linear-gradient(180deg, rgba(48, 44, 102, 0.85), rgba(20, 22, 50, 0.96));
       border: 1px solid rgba(148, 156, 255, 0.28);
       border-radius: 24px;
       padding: 16px;
@@ -235,7 +236,7 @@
     .bottom-nav {
       position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
       width: calc(100% - 28px); max-width: 420px; display: grid; grid-template-columns: repeat(4, 1fr);
-      gap: 6px; padding: 6px; border-radius: 22px; background: rgba(15,11,38,0.95);
+      gap: 6px; padding: 6px; border-radius: 22px; background: rgba(15,11,38,0.96);
       border: 1px solid var(--border); z-index: 25;
     }
     .nav-btn {
@@ -249,7 +250,7 @@
 <body>
   <main class="app">
     <header class="top-bar">
-      <span style="color:var(--muted);font-size:13px;font-weight:700;">БАЛАНС</span>
+      <span style="color:var(--muted);font-size:13px;font-weight:700;">БАЛАНС • УР. <span id="lvlText">1</span></span>
       <span id="balanceText" class="balance-val">500</span>
     </header>
 
@@ -262,7 +263,13 @@
 
     <section id="screen-upgrade" class="hidden">
       <button id="backUpgrade" class="back-btn" type="button">← Назад</button>
-      <div class="empty-box" style="margin-top:12px;">Апгрейд пока пустой</div>
+      <div class="empty-box" style="margin-top:12px;">
+        <div style="font-size:18px;font-weight:800;color:#fff;">Уровень <span id="upgradeLvlText">1</span></div>
+        <div>Пассивный доход: +<span id="passiveText">1</span> монет/сек</div>
+        <button id="buyUpgradeBtn" class="main-action" style="max-width:260px;" type="button">
+          Прокачать (<span id="upgradeCostText">10</span>)
+        </button>
+      </div>
     </section>
 
     <section id="screen-rocket" class="hidden">
@@ -342,8 +349,8 @@
       </div>
     </section>
 
-    <section id="tab-custom1" class="hidden"><div class="empty-box">Слот 3</div></section>
-    <section id="tab-custom2" class="hidden"><div class="empty-box">Слот 4</div></section>
+    <section id="tab-custom1" class="hidden"><div class="empty-box">Слот 3 — скоро</div></section>
+    <section id="tab-custom2" class="hidden"><div class="empty-box">Слот 4 — скоро</div></section>
   </main>
 
   <nav class="bottom-nav">
@@ -362,9 +369,14 @@
 
     let balance = Number(localStorage.getItem("cootup_score") ?? 500);
     if (!Number.isFinite(balance)) balance = 500;
-    let history = [];
+    let lvl = Number(localStorage.getItem("cootup_lvl") ?? 1);
+    if (!Number.isFinite(lvl) || lvl < 1) lvl = 1;
 
     const balanceText = document.getElementById("balanceText");
+    const lvlText = document.getElementById("lvlText");
+    const upgradeLvlText = document.getElementById("upgradeLvlText");
+    const passiveText = document.getElementById("passiveText");
+    const upgradeCostText = document.getElementById("upgradeCostText");
     const liveBadge = document.getElementById("liveBadge");
     const historyBar = document.getElementById("historyBar");
     const multText = document.getElementById("multText");
@@ -375,11 +387,29 @@
     const betInput = document.getElementById("betInput");
     const actionBtn = document.getElementById("actionBtn");
 
+    function upgradeCost() { return lvl * 10; }
+
+    function saveStats() {
+      localStorage.setItem("cootup_score", String(Math.floor(balance)));
+      localStorage.setItem("cootup_lvl", String(lvl));
+      balanceText.textContent = String(Math.floor(balance));
+      lvlText.textContent = String(lvl);
+      upgradeLvlText.textContent = String(lvl);
+      passiveText.textContent = String(lvl);
+      upgradeCostText.textContent = String(upgradeCost());
+    }
+
+    // Локальный резервный эфир, если Render ещё спит
+    const fallbackCycleSec = 18;
+    const fallbackCountdownSec = 5;
+    let fallbackHistory = ["1.84x", "3.12x", "1.25x", "5.40x", "2.05x"];
+    let lastFallbackRound = -1;
+
     let liveState = {
-      round_id: 0,
+      round_id: 1,
       phase: "countdown",
       phase_started_at: Date.now() / 1000,
-      seconds_per_x: 5.0,
+      seconds_per_x: 4.5,
       countdown_sec: 5.0,
       crash_at: null,
       clock_offset: 0,
@@ -393,51 +423,32 @@
     let activeRoundId = 0;
     let cashedOut = false;
 
-    function saveBalance() {
-      localStorage.setItem("cootup_score", String(Math.floor(balance)));
-      balanceText.textContent = String(Math.floor(balance));
-    }
-
     function renderHistory(items) {
       const key = items.join(",");
       if (key === lastHistoryKey) return;
       lastHistoryKey = key;
-      history = items.slice(0, 10);
-      historyBar.innerHTML = history.map((item) => {
+      historyBar.innerHTML = items.slice(0, 10).map((item) => {
         const num = parseFloat(item);
         const cls = num < 1.5 ? "low" : num < 3 ? "mid" : "high";
         return `<span class="hist-pill ${cls}">${item}</span>`;
       }).join("");
     }
 
-    function getServerNowSec() {
-      return Date.now() / 1000 + liveState.clock_offset;
-    }
-
     function updateCurveAndRocket(progress) {
       const p = Math.max(0, Math.min(1, progress));
-      const startX = 28;
-      const startY = 262;
-      const endX = 365;
-      const endY = 58;
-
+      const startX = 28, startY = 262, endX = 365, endY = 58;
       const x = startX + p * (endX - startX);
       const y = startY - Math.pow(p, 1.25) * (startY - endY);
-
       const ctrlX = startX + (x - startX) * 0.55;
-      const ctrlY = startY;
-      const lineD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${x} ${y}`;
+      const lineD = `M ${startX} ${startY} Q ${ctrlX} ${startY} ${x} ${y}`;
       const areaD = `${lineD} L ${x} ${startY} L ${startX} ${startY} Z`;
-
       curveLine.setAttribute("d", lineD);
       curveArea.setAttribute("d", areaD);
 
       const parent = rocketFlight.parentElement;
       const scaleX = (parent?.clientWidth || 380) / 400;
       const scaleY = (parent?.clientHeight || 290) / 290;
-      const tx = (x - startX) * scaleX;
-      const ty = (y - startY) * scaleY;
-      rocketFlight.style.transform = `translate(${tx}px, ${ty}px)`;
+      rocketFlight.style.transform = `translate(${(x - startX) * scaleX}px, ${(y - startY) * scaleY}px)`;
     }
 
     function syncButton() {
@@ -465,7 +476,7 @@
         if (queuedBet > 0) {
           balance += queuedBet;
           queuedBet = 0;
-          saveBalance();
+          saveStats();
           syncButton();
           return;
         }
@@ -476,7 +487,7 @@
         }
         balance -= bet;
         queuedBet = bet;
-        saveBalance();
+        saveStats();
         syncButton();
         return;
       }
@@ -485,7 +496,7 @@
         cashedOut = true;
         const win = Math.floor(activeBet * currentMult);
         balance += win;
-        saveBalance();
+        saveStats();
         multText.className = "mult-text cashed";
         multSub.textContent = `Забрал +${win} (${currentMult.toFixed(2)}x)`;
         syncButton();
@@ -494,50 +505,69 @@
 
     async function fetchLive() {
       try {
-        const clientBefore = Date.now() / 1000;
+        const before = Date.now() / 1000;
         const res = await fetch(`${API_URL}/live`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const clientAfter = Date.now() / 1000;
-        const rttMid = (clientBefore + clientAfter) / 2;
+        const after = Date.now() / 1000;
 
         const prevRound = liveState.round_id;
         liveState = {
-          round_id: Number(data.round_id) || 0,
+          round_id: Number(data.round_id) || 1,
           phase: data.phase || "countdown",
           phase_started_at: Number(data.phase_started_at) || (Date.now() / 1000),
           seconds_per_x: Number(data.seconds_per_x) || 5.0,
           countdown_sec: Number(data.countdown_sec) || 5.0,
           crash_at: data.crash_at ?? null,
-          clock_offset: Number(data.server_now || (Date.now() / 1000)) - rttMid,
+          clock_offset: Number(data.server_now || (Date.now() / 1000)) - ((before + after) / 2),
           online: true,
         };
 
         if (Array.isArray(data.history)) renderHistory(data.history);
-
         if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
-          activeBet = queuedBet;
-          activeRoundId = liveState.round_id;
-          queuedBet = 0;
-          cashedOut = false;
+          activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
         }
-
-        if (activeBet > 0 && activeRoundId !== liveState.round_id) {
-          activeBet = 0;
-          cashedOut = false;
-        }
+        if (activeBet > 0 && activeRoundId !== liveState.round_id) { activeBet = 0; cashedOut = false; }
 
         liveBadge.textContent = `LIVE #${liveState.round_id}`;
         liveBadge.style.color = "#4dffb5";
       } catch (_) {
         liveState.online = false;
-        liveBadge.textContent = "ОФФЛАЙН / СЕРВЕР СПИТ";
-        liveBadge.style.color = "#ff6b8b";
+        const epoch = Date.now() / 1000;
+        const roundId = Math.floor(epoch / fallbackCycleSec);
+        const pos = epoch % fallbackCycleSec;
+
+        if (roundId !== lastFallbackRound && lastFallbackRound !== -1) {
+          const prevCrash = (1.2 + ((roundId * 37) % 45) / 10).toFixed(2) + "x";
+          fallbackHistory = [prevCrash, ...fallbackHistory].slice(0, 10);
+        }
+        lastFallbackRound = roundId;
+
+        const prevRound = liveState.round_id;
+        liveState.round_id = roundId;
+        liveState.countdown_sec = fallbackCountdownSec;
+        liveState.seconds_per_x = 4.2;
+        if (pos < fallbackCountdownSec) {
+          liveState.phase = "countdown";
+          liveState.phase_started_at = epoch - pos;
+        } else {
+          liveState.phase = "flying";
+          liveState.phase_started_at = epoch - (pos - fallbackCountdownSec);
+        }
+
+        if (liveState.phase === "flying" && queuedBet > 0 && prevRound !== liveState.round_id) {
+          activeBet = queuedBet; activeRoundId = liveState.round_id; queuedBet = 0; cashedOut = false;
+        }
+        if (activeBet > 0 && activeRoundId !== liveState.round_id) { activeBet = 0; cashedOut = false; }
+
+        renderHistory(fallbackHistory);
+        liveBadge.textContent = `ЛОКАЛЬНО #${liveState.round_id}`;
+        liveBadge.style.color = "#ffb86c";
       }
     }
 
     function renderFrame() {
-      const now = getServerNowSec();
+      const now = Date.now() / 1000 + (liveState.online ? liveState.clock_offset : 0);
       const elapsed = Math.max(0, now - liveState.phase_started_at);
 
       if (liveState.phase === "countdown") {
@@ -545,9 +575,9 @@
         currentMult = 1.0;
         multText.className = "mult-text";
         multText.textContent = "1.00x";
-        multSub.textContent = liveState.online
-          ? (queuedBet > 0 ? `Взлёт через ${left.toFixed(1)}с • ставка ${queuedBet}` : `Взлёт через ${left.toFixed(1)}с`)
-          : "Ожидание сервера Render...";
+        multSub.textContent = queuedBet > 0
+          ? `Взлёт через ${left.toFixed(1)}с • ставка ${queuedBet}`
+          : `Взлёт через ${left.toFixed(1)}с`;
         updateCurveAndRocket(0);
       } else if (liveState.phase === "crashed") {
         multText.className = "mult-text crashed";
@@ -556,15 +586,13 @@
       } else {
         const rawMult = 1.0 + elapsed / liveState.seconds_per_x;
         currentMult = Math.min(15.0, Number(rawMult.toFixed(2)));
-        const progress = Math.min(1, (currentMult - 1.0) / 6.0);
-        updateCurveAndRocket(progress);
-
+        updateCurveAndRocket(Math.min(1, (currentMult - 1.0) / 6.0));
         if (!cashedOut) {
           multText.className = "mult-text";
           multText.textContent = `${currentMult.toFixed(2)}x`;
           multSub.textContent = (activeBet > 0 && activeRoundId === liveState.round_id)
             ? `В игре: ${activeBet}`
-            : "Прямой эфир • без ставки";
+            : (liveState.online ? "Прямой эфир • без ставки" : "Резервный эфир (Render спит)");
         }
       }
 
@@ -575,6 +603,19 @@
     actionBtn.addEventListener("click", onActionClick);
     document.querySelectorAll(".q-btn[data-bet]").forEach((b) => b.addEventListener("click", () => { betInput.value = b.dataset.bet; }));
     document.getElementById("halfBtn").addEventListener("click", () => { betInput.value = String(Math.max(1, Math.floor(balance / 2))); });
+
+    document.getElementById("buyUpgradeBtn").addEventListener("click", () => {
+      const cost = upgradeCost();
+      if (balance < cost) return;
+      balance -= cost;
+      lvl += 1;
+      saveStats();
+    });
+
+    setInterval(() => {
+      balance += lvl;
+      saveStats();
+    }, 1000);
 
     const screens = {
       game: document.getElementById("tab-game"),
@@ -633,12 +674,12 @@
     payBtn.addEventListener("click", () => {
       const coinsToAdd = selectedStars * COINS_PER_STAR;
       balance += coinsToAdd;
-      saveBalance();
+      saveStats();
       starsStatus.textContent = `Тест: +${fmt(coinsToAdd)} монет (баланс: ${fmt(Math.floor(balance))}).`;
     });
 
     syncStarsUI(selectedStars, true);
-    saveBalance();
+    saveStats();
     fetchLive();
     setInterval(fetchLive, 1200);
     requestAnimationFrame(renderFrame);
