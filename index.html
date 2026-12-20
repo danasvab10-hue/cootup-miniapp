@@ -88,30 +88,25 @@
     .game-hub {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      padding: 14px 0;
+      gap: 12px;
+      padding: 12px 0;
     }
     .hub-btn {
       width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      background: var(--btn-grad);
+      box-shadow: 0 10px 26px rgba(192, 38, 211, 0.35);
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 20px 22px;
-      border-radius: 999px;
-      border: 2px solid rgba(220, 140, 255, 0.75);
-      color: #fff;
-      font-size: 26px;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 0 24px rgba(177, 59, 255, 0.42);
+      justify-content: center;
+      gap: 10px;
     }
-    .hub-btn.upgrade {
-      background: linear-gradient(90deg, #ff1e9e 0%, #7b2cbf 55%, #241468 100%);
-    }
-    .hub-btn.rocket {
-      background: linear-gradient(90deg, #b5179e 0%, #480ca8 55%, #190c4c 100%);
-    }
-    .hub-icon { font-size: 32px; line-height: 1; }
 
     .stage {
       position: relative;
@@ -433,20 +428,14 @@
 
     <section id="view-game" class="tab-view active">
       <div id="gameHub" class="game-hub">
-        <button id="openUpgradeBtn" class="hub-btn upgrade" type="button">
-          <span class="hub-icon">📈</span>
-          <span>Апгрейд</span>
-        </button>
-        <button id="openRocketBtn" class="hub-btn rocket" type="button">
-          <span class="hub-icon">🚀</span>
-          <span>Ракета</span>
-        </button>
+        <button id="openUpgradeBtn" class="hub-btn" type="button">📈 Апгрейд</button>
+        <button id="openRocketBtn" class="hub-btn" type="button">🚀 Ракета</button>
       </div>
 
       <div id="upgradePanel" class="info-card" style="display:none;">
         <div class="info-row">
           <div>
-            <div style="font-weight:900;">Апгрейд уровня</div>
+            <div style="font-weight:900;">Апгрейд двигателя</div>
             <div style="color:var(--muted);font-size:12px;">Текущий уровень: <span id="hubLvlInfo">25</span></div>
           </div>
           <button id="hubLvlUpBtn" class="mini-btn" type="button">+1 УР.</button>
@@ -455,4 +444,254 @@
 
       <div id="rocketPanel" style="display:none;flex-direction:column;gap:10px;">
         <div class="stage" id="stage">
-          <div id="rocket" class
+          <div id="rocket" class="rocket">
+            <svg width="78" height="78" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="bodyGrad" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FFFFFF"/>
+                  <stop offset="0.55" stop-color="#DCD6F7"/>
+                  <stop offset="1" stop-color="#8B7BB8"/>
+                </linearGradient>
+                <linearGradient id="noseGrad" x1="50" y1="6" x2="50" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FF5E8A"/>
+                  <stop offset="1" stop-color="#C026D3"/>
+                </linearGradient>
+                <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop stop-color="#EC4899"/>
+                  <stop offset="1" stop-color="#6D28D9"/>
+                </linearGradient>
+                <linearGradient id="flameGrad" x1="50" y1="74" x2="50" y2="98" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FFF59D"/>
+                  <stop offset="0.45" stop-color="#FF9800"/>
+                  <stop offset="1" stop-color="#FF2A6D" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="glassGrad" cx="0.35" cy="0.35" r="0.7">
+                  <stop stop-color="#7DF9FF"/>
+                  <stop offset="1" stop-color="#1E3A8A"/>
+                </radialGradient>
+              </defs>
+              <path class="flame" d="M41 74 C44 92, 50 98, 50 98 C50 98, 56 92, 59 74 Z" fill="url(#flameGrad)"/>
+              <path d="M31 56 L14 74 L30 70 Z" fill="url(#finGrad)"/>
+              <path d="M69 56 L86 74 L70 70 Z" fill="url(#finGrad)"/>
+              <path d="M50 8 C66 24, 72 46, 68 72 L32 72 C28 46, 34 24, 50 8 Z" fill="url(#bodyGrad)"/>
+              <path d="M50 8 C58 16, 63 24, 66 32 L34 32 C37 24, 42 16, 50 8 Z" fill="url(#noseGrad)"/>
+              <circle cx="50" cy="46" r="10.5" fill="#4C1D95"/>
+              <circle cx="50" cy="46" r="7.5" fill="url(#glassGrad)"/>
+              <circle cx="47.5" cy="43.5" r="2.2" fill="#FFFFFF" fill-opacity="0.85"/>
+              <rect x="40" y="70" width="20" height="5" rx="2" fill="#3B1D6A"/>
+            </svg>
+          </div>
+          <canvas id="fx" class="fx"></canvas>
+          <div class="hud">
+            <div id="mult" class="mult">1.00x</div>
+            <div id="sub" class="sub">Взлёт через 0.0с</div>
+          </div>
+        </div>
+
+        <div class="hist-card">
+          <div class="hist-head">
+            <span>История иксов</span>
+            <span id="roundTag">Раунд #—</span>
+          </div>
+          <div id="histList" class="hist-list"></div>
+        </div>
+
+        <div class="bet-panel">
+          <input id="betInp" class="bet-inp" type="number" min="1" value="50" />
+          <div class="quick-grid">
+            <button class="q-btn" type="button" data-b="10">10</button>
+            <button class="q-btn" type="button" data-b="50">50</button>
+            <button class="q-btn" type="button" data-b="100">100</button>
+            <button id="halfBtn" class="q-btn" type="button">1/2</button>
+          </div>
+          <button id="actBtn" class="main-btn" type="button">Поставить на раунд</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-stars" class="tab-view">
+      <div class="shop-card">
+        <div class="shop-top">
+          <div>
+            <div class="shop-title">Пополнить</div>
+            <div class="shop-sub">Звёзды Telegram • оплата без карт и кошельков</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="bal-label">БАЛАНС</div>
+            <div style="font-weight:950;"><span id="shopBal">3035772</span> ⭐</div>
+          </div>
+        </div>
+
+        <div class="stars-tab-pill">⭐ Звёзды</div>
+
+        <div class="amount-box">
+          <div class="bal-label">AMOUNT IN STARS</div>
+          <div id="shopAmountNum" class="amount-num">2 000 ⭐</div>
+          <div class="shop-sub">Любая сумма от 1 до 10 000 ⭐</div>
+        </div>
+
+        <div class="slider-wrap">
+          <input id="shopSlider" type="range" min="1" max="10000" value="2000" />
+          <div class="slider-marks">
+            <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="bal-label">Быстрый выбор суммы</div>
+          <button id="customizeBtn" class="back-btn" type="button">✎ Customize</button>
+        </div>
+
+        <div class="shop-grid">
+          <button class="pack-btn" type="button" data-pack="100">100 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="250">250 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="500">500 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="1000">1 000 ⭐</button>
+          <button class="pack-btn" type="button" data-pack="2500">2 500 ⭐</button>
+          <button class="pack-btn active" type="button" data-pack="5000">5 000 ⭐</button>
+        </div>
+
+        <div class="promo-row">
+          <input id="promoInp" class="bet-inp" type="text" placeholder="Введите промокод" style="font-size:15px;padding:10px 12px;" />
+          <button id="promoBtn" class="promo-btn" type="button">Применить</button>
+        </div>
+
+        <div class="info-row" style="font-size:13px;color:var(--muted);">
+          <span>Вы получите примерно</span>
+          <strong id="promoOut" style="color:#fff;">2 000 ⭐</strong>
+        </div>
+
+        <button id="payStarsBtn" class="main-btn" type="button">Оплатить 2 000 ⭐</button>
+        <div id="shopStatus" class="shop-sub" style="text-align:center;"></div>
+      </div>
+    </section>
+
+    <section id="view-slot3" class="tab-view">
+      <div class="info-card">
+        <div class="info-row">
+          <div>
+            <div style="font-weight:900;">Апгрейд двигателя</div>
+            <div style="color:var(--muted);font-size:12px;">Текущий уровень: <span id="lvlInfo">25</span></div>
+          </div>
+          <button id="lvlUpBtn" class="mini-btn" type="button">+1 УР.</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-slot4" class="tab-view">
+      <div class="info-card">
+        <div style="font-weight:900;">Настройки и сброс</div>
+        <div style="color:var(--muted);font-size:13px;">Сыграно: <span id="playedVal">0</span> • Сгорело: <span id="burnedVal">0</span></div>
+        <button id="resetBtn" class="main-btn lock" type="button" style="cursor:pointer;">Сбросить баланс на 500</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="game" type="button"><span>🚀</span><span>Игра</span></button>
+    <button class="nav-btn" data-tab="stars" type="button"><span>⭐</span><span>Звёзды</span></button>
+    <button class="nav-btn" data-tab="slot3" type="button"><span>🧩</span><span>Слот 3</span></button>
+    <button class="nav-btn" data-tab="slot4" type="button"><span>⚙️</span><span>Слот 4</span></button>
+  </nav>
+
+  <script>
+    const API_URL = "https://cootup-miniapp-1.onrender.com";
+    const tg = window.Telegram && window.Telegram.WebApp;
+    try { tg?.ready(); tg?.expand(); } catch (_) {}
+
+    let balance = Number(localStorage.getItem("cootup_score") ?? 3035772);
+    let level = Number(localStorage.getItem("cootup_lvl") ?? 25);
+    let played = Number(localStorage.getItem("cootup_played") ?? 0);
+    let burnedTotal = Number(localStorage.getItem("cootup_burned") ?? 0);
+    let xHistory = JSON.parse(localStorage.getItem("cootup_x_hist") || "[]");
+    if (!Array.isArray(xHistory)) xHistory = [];
+    if (!Number.isFinite(balance) || balance < 0) balance = 500;
+    if (!Number.isFinite(level) || level < 1) level = 1;
+
+    const balVal = document.getElementById("balVal");
+    const shopBal = document.getElementById("shopBal");
+    const lvlVal = document.getElementById("lvlVal");
+    const lvlInfo = document.getElementById("lvlInfo");
+    const hubLvlInfo = document.getElementById("hubLvlInfo");
+    const syncVal = document.getElementById("syncVal");
+    const roundTag = document.getElementById("roundTag");
+    const histList = document.getElementById("histList");
+    const stage = document.getElementById("stage");
+    const rocket = document.getElementById("rocket");
+    const fx = document.getElementById("fx");
+    const ctx = fx.getContext("2d");
+    const multEl = document.getElementById("mult");
+    const subEl = document.getElementById("sub");
+    const betInp = document.getElementById("betInp");
+    const actBtn = document.getElementById("actBtn");
+    const gameHub = document.getElementById("gameHub");
+    const upgradePanel = document.getElementById("upgradePanel");
+    const rocketPanel = document.getElementById("rocketPanel");
+
+    let shopAmount = 2000;
+    let promoBonus = 0;
+
+    let live = {
+      online: false, round_id: 0, phase: "countdown",
+      phase_started_at: Date.now() / 1000, countdown_sec: 5.0,
+      crash_pause_sec: 2.0, seconds_per_x: 16.0, crash_at: 1.0,
+      clock_offset: 0,
+    };
+
+    let queuedBet = 0, queuedRound = 0;
+    let activeBet = 0, activeRound = 0;
+    let cashedRound = 0, burnedRound = 0;
+    let lastRound = 0, lastPhase = "", boomRound = 0, recordedCrashRound = 0;
+    let currentMult = 1.0, particles = [], shake = 0;
+
+    function fmtNum(n) {
+      return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function showGameHub() {
+      gameHub.style.display = "flex";
+      upgradePanel.style.display = "none";
+      rocketPanel.style.display = "none";
+    }
+
+    function renderHistory(items) {
+      const src = (Array.isArray(items) && items.length ? items : xHistory).slice(0, 14);
+      histList.innerHTML = src.map((raw) => {
+        const txt = String(raw).endsWith("x") ? String(raw) : `${Number(raw).toFixed(2)}x`;
+        const val = parseFloat(txt);
+        const cls = val < 1.5 ? "low" : val < 3 ? "mid" : "high";
+        return `<span class="x-pill ${cls}">${txt}</span>`;
+      }).join("");
+    }
+
+    function pushHistory(val) {
+      const label = `${Number(val).toFixed(2)}x`;
+      if (xHistory[0] === label) return;
+      xHistory.unshift(label);
+      xHistory = xHistory.slice(0, 16);
+      localStorage.setItem("cootup_x_hist", JSON.stringify(xHistory));
+      renderHistory();
+    }
+
+    function syncShopUI() {
+      const total = shopAmount + promoBonus;
+      document.getElementById("shopAmountNum").textContent = `${fmtNum(shopAmount)} ⭐`;
+      document.getElementById("promoOut").textContent = `${fmtNum(total)} ⭐`;
+      document.getElementById("payStarsBtn").textContent = `Оплатить ${fmtNum(shopAmount)} ⭐`;
+      document.getElementById("shopSlider").value = String(Math.min(10000, Math.max(1, shopAmount)));
+      document.querySelectorAll(".pack-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.pack) === shopAmount);
+      });
+    }
+
+    function saveState() {
+      localStorage.setItem("cootup_score", String(Math.floor(balance)));
+      localStorage.setItem("cootup_lvl", String(level));
+      localStorage.setItem("cootup_played", String(played));
+      localStorage.setItem("cootup_burned", String(burnedTotal));
+      balVal.textContent = String(Math.floor(balance));
+      shopBal.textContent = fmtNum(balance);
+      lvlVal.textContent = String(level);
+      lvlInfo.textContent = String(level);
+      hubLvlInfo.textContent = String(level);
+      document.getElementById
