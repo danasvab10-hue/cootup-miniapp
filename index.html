@@ -28,7 +28,6 @@
     }
     .app { max-width: 460px; margin: 0 auto; }
 
-    /* Top bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -59,7 +58,6 @@
       cursor: pointer;
     }
 
-    /* History strip */
     .history {
       display: flex;
       gap: 6px;
@@ -79,7 +77,6 @@
     .chip.hi { color: var(--gold); }
     .chip.lo { color: var(--bad); }
 
-    /* Cards */
     .card {
       background: var(--panel);
       border: 1px solid rgba(255,255,255,0.08);
@@ -88,7 +85,6 @@
       margin-bottom: 12px;
     }
 
-    /* Bet panel */
     .bet-top {
       display: grid;
       grid-template-columns: 1fr 68px;
@@ -187,7 +183,6 @@
     .cta:disabled { opacity: 0.45; cursor: not-allowed; }
     .sub-msg { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
 
-    /* Rocket stage */
     .stage {
       position: relative;
       height: 290px;
@@ -248,6 +243,25 @@
       width: 66px;
       height: 86px;
       transform-origin: center center;
+      transition: opacity 0.18s ease;
+    }
+    .explosion {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.2);
+      background: radial-gradient(circle, #fff7c2 0%, #ff9d2e 38%, #ff2e74 68%, transparent 75%);
+    }
+    .explosion.boom {
+      animation: boomAnim 0.55s ease-out forwards;
+    }
+    @keyframes boomAnim {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.25); }
+      60% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.25); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
     }
     .hud {
       position: absolute;
@@ -264,10 +278,15 @@
     .mult-big.win { color: var(--ok); }
     .hud-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
 
-    /* Bank & players */
-    .bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .bank-box { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
-    .bank-val { font-size: 18px; font-weight: 800; color: var(--gold); }
+    .live-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .live-bank { color: var(--gold); font-weight: 800; font-size: 15px; }
     .player {
       display: flex;
       justify-content: space-between;
@@ -279,7 +298,6 @@
       font-size: 13px;
     }
 
-    /* Shop modal */
     .modal {
       display: none;
       position: fixed;
@@ -322,7 +340,6 @@
       cursor: pointer;
     }
 
-    /* Bottom nav */
     .nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
@@ -350,7 +367,7 @@
 <body>
   <div class="app">
     <div class="topbar">
-      <div class="bal-pill">★ <span id="balText">22.45</span></div>
+      <div class="bal-pill">★ <span id="balText">0.00</span></div>
       <button id="openShopBtn" class="topup-btn" type="button">Пополнить</button>
     </div>
 
@@ -362,7 +379,7 @@
           <div class="input-label">Сумма, ★ (мин. 1.00)</div>
           <div class="input-row">
             <span>★</span>
-            <input id="betInput" type="number" min="1" step="0.01" value="1.50" />
+            <input id="betInput" type="number" min="1" step="0.01" value="1.00" />
           </div>
         </div>
         <div class="side-btns">
@@ -391,7 +408,7 @@
       </div>
 
       <button id="actionBtn" class="cta" type="button">Запустить раунд</button>
-      <div id="subMsg" class="sub-msg">Пример: 1.50 на 2.00x → 3.00 ★</div>
+      <div id="subMsg" class="sub-msg">Пополни баланс звёздами, чтобы сделать ставку</div>
     </div>
 
     <div class="card">
@@ -400,11 +417,18 @@
         <div class="moon"></div>
         <div class="tower"></div>
         <svg class="trail-svg" viewBox="0 0 420 290" preserveAspectRatio="none">
-          <path id="trailPath" d="M 56 250 Q 160 230 56 250" fill="none" stroke="rgba(255,190,59,0.7)" stroke-width="3" stroke-linecap="round" />
+          <defs>
+            <linearGradient id="trailGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff2e74" stop-opacity="0.15" />
+              <stop offset="100%" stop-color="#ffbe3b" stop-opacity="0.95" />
+            </linearGradient>
+          </defs>
+          <path id="trailPath" d="" fill="none" stroke="url(#trailGrad)" stroke-width="4" stroke-linecap="round" />
         </svg>
+        <div id="explosion" class="explosion"></div>
         <div id="rocketWrap" class="rocket-wrap">
           <svg viewBox="0 0 80 110" width="66" height="86">
-            <path id="flame" d="M31 76 Q40 108 49 76 Q40 88 31 76 Z" fill="#ff9d2e" />
+            <path id="flame" d="M31 76 Q40 110 49 76 Q40 88 31 76 Z" fill="#ff9d2e" />
             <path d="M24 68 L12 88 L28 82 Z" fill="#6b5ce7" />
             <path d="M56 68 L68 88 L52 82 Z" fill="#6b5ce7" />
             <path d="M40 8 C56 26 58 54 54 78 L26 78 C22 54 24 26 40 8 Z" fill="#e9edff" />
@@ -420,21 +444,14 @@
     </div>
 
     <div class="card">
-      <div class="bank-grid">
-        <div class="bank-box">
-          <div class="input-label">Банк</div>
-          <div id="bankVal" class="bank-val">174.50 ★</div>
-        </div>
-        <div class="bank-box">
-          <div class="input-label">Игроков</div>
-          <div id="playersCount" class="bank-val" style="color:#fff;">5</div>
-        </div>
+      <div class="live-header">
+        <span>Живые ставки в раунде</span>
+        <span class="live-bank">Банк: <span id="bankVal">0.00</span> ★</span>
       </div>
       <div id="playersList"></div>
     </div>
   </div>
 
-  <!-- Shop modal -->
   <div id="shopModal" class="modal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -442,19 +459,19 @@
         <button id="closeShopBtn" class="mini-btn" style="padding:6px 10px;" type="button">✕</button>
       </div>
       <div style="text-align:center;font-size:32px;font-weight:900;color:var(--gold);margin-top:10px;">
-        <span id="shopVal">250</span> ★
+        <span id="shopVal">100</span> ★
       </div>
-      <input id="shopSlider" type="range" min="1" max="1000" value="250" style="width:100%;accent-color:var(--purple);margin:10px 0;" />
+      <input id="shopSlider" type="range" min="1" max="1000" value="100" style="width:100%;accent-color:var(--purple);margin:10px 0;" />
       <div class="shop-grid">
-        <button class="shop-preset" data-s="100" type="button">100 ★</button>
-        <button class="shop-preset active" data-s="250" type="button">250 ★</button>
+        <button class="shop-preset active" data-s="100" type="button">100 ★</button>
+        <button class="shop-preset" data-s="250" type="button">250 ★</button>
         <button class="shop-preset" data-s="500" type="button">500 ★</button>
         <button class="shop-preset" data-s="750" type="button">750 ★</button>
         <button class="shop-preset" data-s="900" type="button">900 ★</button>
         <button class="shop-preset" data-s="1000" type="button">1000 ★</button>
       </div>
-      <button id="payStarsBtn" class="pay-btn" type="button">Купить ★ <span id="payNum">250</span></button>
-      <div id="shopStatus" class="sub-msg">Для реальных Stars нужен бэкенд с /api/create-invoice</div>
+      <button id="payStarsBtn" class="pay-btn" type="button">Купить ★ <span id="payNum">100</span></button>
+      <div id="shopStatus" class="sub-msg">Оплата через Telegram Stars</div>
     </div>
   </div>
 
@@ -470,30 +487,22 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    const API_BASE = "https://gourmet-rolled-kenny-nuts.trycloudflare.com"; // замени на актуальный HTTPS-URL бэкенда
     const MAX_MULT = 22.0;
-    const API_BASE = "https://ТВОЙ-ДОМЕН-ИЛИ-ТУННЕЛЬ";
-    const uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest";
-    const BAL_KEY = `cootup_cents_${uid}`;
 
-    let cents = Number(localStorage.getItem(BAL_KEY));
-    if (!Number.isFinite(cents)) cents = 2245;
+    const uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || null;
+    const initData = (tg && tg.initData) || "";
 
-    let history = [1.46, 1.02, 2.55, 2.11, 9.47];
-    let state = "idle"; // idle | flying | ended
+    // Баланс всегда стартует с 0 и синхронизируется с сервером
+    let balanceCents = 0;
+    let history = [];
+    let livePlayers = []; // только реальные игроки с сервера
+    let state = "idle";
     let mult = 1.0;
-    let crashAt = 1.0;
-    let betCents = 0;
+    let myBetCents = 0;
     let cashed = false;
     let startTs = 0;
     let raf = null;
-
-    const players = [
-      { name: "Денис", bet: 110, target: 1.8 },
-      { name: "ikona", bet: 50, target: 2.2 },
-      { name: "Мария", bet: 9, target: 1.5 },
-      { name: "Марина", bet: 8, target: 3.1 },
-      { name: "Vlad qq", bet: 6, target: 2.0 }
-    ];
 
     const balText = document.getElementById("balText");
     const historyEl = document.getElementById("historyEl");
@@ -505,151 +514,186 @@
     const multBig = document.getElementById("multBig");
     const hudSub = document.getElementById("hudSub");
     const rocketWrap = document.getElementById("rocketWrap");
+    const explosion = document.getElementById("explosion");
     const trailPath = document.getElementById("trailPath");
     const playersList = document.getElementById("playersList");
     const bankVal = document.getElementById("bankVal");
-    const playersCount = document.getElementById("playersCount");
-
-    function saveCents() {
-      localStorage.setItem(BAL_KEY, String(Math.max(0, Math.round(cents))));
-    }
 
     function renderBal() {
-      balText.textContent = (cents / 100).toFixed(2);
+      balText.textContent = (Math.max(0, balanceCents) / 100).toFixed(2);
     }
 
     function renderHistory() {
+      if (!history.length) {
+        historyEl.innerHTML = `<div class="chip">История пуста</div>`;
+        return;
+      }
       historyEl.innerHTML = history.slice(0, 12).map(x =>
-        `<div class="chip ${x >= 2 ? "hi" : "lo"}">×${x.toFixed(2)}</div>`
+        `<div class="chip ${x >= 2 ? "hi" : "lo"}">×${Number(x).toFixed(2)}</div>`
       ).join("");
     }
 
-    function renderPlayers() {
-      const total = players.reduce((s, p) => s + p.bet, 0);
-      bankVal.textContent = `${total.toFixed(2)} ★`;
-      playersCount.textContent = String(players.length);
-      playersList.innerHTML = players.map(p => {
-        const won = state === "flying" && mult >= p.target;
-        const lost = state === "ended" && mult < p.target;
-        const label = won ? `+${(p.bet * p.target).toFixed(2)} ★` : lost ? "сгорел" : `• в полёте`;
-        const col = won ? "var(--ok)" : lost ? "var(--bad)" : "var(--gold)";
-        return `<div class="player"><div><strong>${p.name}</strong><div style="font-size:11px;color:var(--muted);">${p.bet.toFixed(2)} ★</div></div><span style="color:${col};font-weight:700;">${label}</span></div>`;
+    function renderLivePlayers() {
+      const totalCents = livePlayers.reduce((sum, p) => sum + Number(p.bet_cents || 0), 0);
+      bankVal.textContent = (totalCents / 100).toFixed(2);
+      if (!livePlayers.length) {
+        playersList.innerHTML = `<div class="player"><span style="color:var(--muted);">Пока никто не поставил</span></div>`;
+        return;
+      }
+      playersList.innerHTML = livePlayers.map(p => {
+        const bet = (Number(p.bet_cents || 0) / 100).toFixed(2);
+        const status = p.cashed_out
+          ? `<span style="color:var(--ok);font-weight:700;">+${Number(p.win || 0).toFixed(2)} ★</span>`
+          : `<span style="color:var(--gold);font-weight:700;">в полёте</span>`;
+        return `<div class="player"><div><strong>${p.name || "Игрок"}</strong><div style="font-size:11px;color:var(--muted);">${bet} ★</div></div>${status}</div>`;
       }).join("");
     }
 
-    function pickCrash() {
-      const r = Math.random();
-      return Math.min(MAX_MULT, Math.max(1.01, Number((1 + Math.pow(r, 2.3) * (MAX_MULT - 1)).toFixed(2))));
+    function resetRocketVisual() {
+      rocketWrap.style.opacity = "1";
+      rocketWrap.style.transform = "translate(0px, 0px) rotate(18deg)";
+      trailPath.setAttribute("d", "");
+      explosion.classList.remove("boom");
     }
 
-    function cashOut(atMult, isAuto) {
-      if (state !== "flying" || cashed) return;
-      cashed = true;
-      const winCents = Math.round(betCents * atMult);
-      cents += winCents;
-      saveCents();
+    function triggerExplosion(dx, dy) {
+      rocketWrap.style.opacity = "0";
+      explosion.style.left = `${67 + dx}px`;
+      explosion.style.top = `${207 - dy}px`;
+      explosion.classList.remove("boom");
+      void explosion.offsetWidth;
+      explosion.classList.add("boom");
+    }
+
+    async function syncBalance() {
+      if (!uid) return;
+      const res = await fetch(`${API_BASE}/api/balance?user_id=${encodeURIComponent(uid)}`, {
+        headers: initData ? { "X-Telegram-Init-Data": initData } : {}
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.balance_cents === "number") balanceCents = Math.max(0, Math.round(data.balance_cents));
+      else if (typeof data.balance === "number") balanceCents = Math.max(0, Math.round(data.balance * 100));
       renderBal();
-      multBig.className = "mult-big win";
-      subMsg.textContent = `${isAuto ? "Автовывод" : "Забрал"} на ×${atMult.toFixed(2)} → +${(winCents / 100).toFixed(2)} ★`;
-      actionBtn.disabled = true;
-      actionBtn.textContent = "Ожидаем взрыв...";
     }
 
-    function endRound() {
-      state = "ended";
-      cancelAnimationFrame(raf);
-      history.unshift(crashAt);
-      renderHistory();
-      renderPlayers();
-      multBig.textContent = `×${crashAt.toFixed(2)}`;
-      multBig.className = "mult-big crash";
-      hudSub.textContent = `Взрыв на ×${crashAt.toFixed(2)}`;
-      if (!cashed && betCents > 0) {
-        subMsg.textContent = `Ракета лопнула на ×${crashAt.toFixed(2)}. Ставка сгорела.`;
-      }
-      actionBtn.className = "cta";
-      actionBtn.disabled = false;
-      actionBtn.textContent = "Запустить раунд";
+    async function syncRoundState() {
+      try {
+        const res = await fetch(`${API_BASE}/api/round/state`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.players)) livePlayers = data.players;
+        if (Array.isArray(data.history)) history = data.history;
+        renderLivePlayers();
+        renderHistory();
+      } catch {}
     }
 
     function frame(ts) {
       if (state !== "flying") return;
       const sec = (ts - startTs) / 1000;
-      mult = Number(Math.min(MAX_MULT, 1 + Math.pow(sec, 1.32) * 0.25).toFixed(2));
+      mult = Number(Math.min(MAX_MULT, 1 + Math.pow(sec, 1.25) * 0.22).toFixed(2));
 
       const p = Math.min(1, (mult - 1) / (MAX_MULT - 1));
-      const dx = p * 235;
-      const dy = p * 165;
-      rocketWrap.style.transform = `translate(${dx}px, -${dy}px) rotate(${24 + p * 24}deg)`;
+      const dx = p * 240;
+      const dy = p * 170;
+      rocketWrap.style.transform = `translate(${dx}px, -${dy}px) rotate(${18 + p * 28}deg)`;
 
-      const endX = 56 + dx;
-      const endY = 250 - dy;
-      trailPath.setAttribute("d", `M 56 250 Q ${56 + dx * 0.45} 250 ${endX} ${endY}`);
+      const endX = 67 + dx;
+      const endY = 207 - dy;
+      trailPath.setAttribute("d", `M 67 207 Q ${67 + dx * 0.4} 225 ${endX} ${endY}`);
 
       multBig.textContent = `×${mult.toFixed(2)}`;
-      renderPlayers();
-
-      const autoTarget = autoToggle.classList.contains("on") ? Number(autoMult.value) : 0;
-      if (autoTarget >= 1.01 && !cashed && mult >= autoTarget) {
-        cashOut(Math.min(autoTarget, crashAt), true);
-      }
-
-      if (mult >= crashAt) {
-        endRound();
-        return;
-      }
       raf = requestAnimationFrame(frame);
     }
 
-    // Bet controls
     document.getElementById("halfBtn").onclick = () => {
-      betInput.value = Math.max(1, (Number(betInput.value || 1) / 2)).toFixed(2);
+      betInput.value = Math.max(1, Number(betInput.value || 1) / 2).toFixed(2);
     };
     document.getElementById("dblBtn").onclick = () => {
-      betInput.value = Math.min(cents / 100, Number(betInput.value || 1) * 2).toFixed(2);
+      betInput.value = Math.min(balanceCents / 100, Number(betInput.value || 1) * 2).toFixed(2);
     };
     document.querySelectorAll(".preset").forEach(btn => {
       btn.onclick = () => {
         const v = btn.dataset.v;
-        betInput.value = v === "MAX" ? Math.max(1, cents / 100).toFixed(2) : Number(v).toFixed(2);
+        betInput.value = v === "MAX" ? Math.max(1, balanceCents / 100).toFixed(2) : Number(v).toFixed(2);
       };
     });
     autoToggle.onclick = () => autoToggle.classList.toggle("on");
 
-    actionBtn.onclick = () => {
-      if (state === "flying") {
-        cashOut(mult, false);
+    actionBtn.onclick = async () => {
+      if (state === "flying" && !cashed && myBetCents > 0) {
+        cashed = true;
+        actionBtn.disabled = true;
+        actionBtn.textContent = "Забираем...";
+        try {
+          const res = await fetch(`${API_BASE}/api/round/cashout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: uid, init_data: initData, mult })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            multBig.className = "mult-big win";
+            subMsg.textContent = `Забрал на ×${Number(data.mult || mult).toFixed(2)} → +${Number(data.win || 0).toFixed(2)} ★`;
+            await syncBalance();
+            await syncRoundState();
+          }
+        } catch {
+          subMsg.textContent = "Ошибка вывода с сервера";
+        }
         return;
       }
+
       const betVal = Number(betInput.value);
       if (!Number.isFinite(betVal) || betVal < 1) {
         subMsg.textContent = "Минимальная ставка — 1.00 ★";
         return;
       }
-      const req = Math.round(betVal * 100);
-      if (req > cents) {
+      const reqCents = Math.round(betVal * 100);
+      if (reqCents > balanceCents) {
         subMsg.textContent = "Недостаточно ★. Нажми «Пополнить».";
         return;
       }
-      cents -= req;
-      saveCents();
-      renderBal();
 
-      betCents = req;
-      cashed = false;
-      crashAt = pickCrash();
-      mult = 1.0;
-      state = "flying";
-      startTs = performance.now();
+      actionBtn.disabled = true;
+      subMsg.textContent = "Регистрируем ставку...";
+      try {
+        const res = await fetch(`${API_BASE}/api/round/bet`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: uid,
+            init_data: initData,
+            bet_cents: reqCents,
+            auto_mult: autoToggle.classList.contains("on") ? Number(autoMult.value) : null
+          })
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
 
-      multBig.className = "mult-big";
-      hudSub.textContent = "Ракета летит";
-      subMsg.textContent = autoToggle.classList.contains("on")
-        ? `Автовывод на ×${Number(autoMult.value).toFixed(2)}`
-        : "Жми «Забрать» до взрыва";
-      actionBtn.className = "cta cash";
-      actionBtn.textContent = "Забрать сейчас";
-      raf = requestAnimationFrame(frame);
+        myBetCents = reqCents;
+        cashed = false;
+        mult = 1.0;
+        state = "flying";
+        startTs = performance.now();
+        resetRocketVisual();
+        multBig.className = "mult-big";
+        hudSub.textContent = "Ракета летит";
+        subMsg.textContent = "Ставка принята. Жми «Забрать» до взрыва";
+        actionBtn.className = "cta cash";
+        actionBtn.textContent = "Забрать сейчас";
+        actionBtn.disabled = false;
+        if (Array.isArray(data.players)) {
+          livePlayers = data.players;
+          renderLivePlayers();
+        }
+        await syncBalance();
+        raf = requestAnimationFrame(frame);
+      } catch {
+        actionBtn.disabled = false;
+        subMsg.textContent = "Сервер не принял ставку — проверь бэкенд.";
+      }
     };
 
     // Shop modal
@@ -673,53 +717,48 @@
     document.querySelectorAll(".shop-preset").forEach(b => b.onclick = () => setShop(Number(b.dataset.s)));
 
     document.getElementById("payStarsBtn").onclick = async () => {
+      if (!tg || !tg.openInvoice) {
+        shopStatus.textContent = "Открой мини-апп внутри Telegram.";
+        return;
+      }
       const stars = Number(shopSlider.value);
-const initData = (tg && tg.initData) || "";
-      const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || undefined;
-      shopStatus.textContent = "Запрашиваем инвойс у бота...";
+      shopStatus.textContent = "Создаём счёт...";
       try {
         const res = await fetch(`${API_BASE}/api/create-invoice`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Telegram-Init-Data": initData,
-            "X-Init-Data": initData
+            "X-Telegram-Init-Data": initData
           },
-          body: JSON.stringify({ stars, user_id: userId, init_data: initData })
+          body: JSON.stringify({ stars, user_id: uid, init_data: initData })
         });
         if (!res.ok) throw new Error();
         const data = await res.json();
         const invoiceLink = data.invoice_url || data.invoice_link;
         if (!invoiceLink) throw new Error();
+
         tg.openInvoice(invoiceLink, async (status) => {
           if (status === "paid") {
-            shopStatus.textContent = "Оплачено! Обновляем баланс...";
-            await new Promise((r) => setTimeout(r, 1200));
-            try {
-              const bRes = await fetch(`${API_BASE}/api/balance${userId ? `?user_id=${encodeURIComponent(userId)}` : ""}`, {
-                headers: initData ? { "X-Telegram-Init-Data": initData } : {}
-              });
-              if (bRes.ok) {
-                const bData = await bRes.json();
-                if (typeof bData.balance_cents === "number") cents = Math.max(0, Math.round(bData.balance_cents));
-                else if (typeof bData.balance === "number") cents = Math.max(0, Math.round(bData.balance * 100));
-                saveCents();
-                renderBal();
-              }
-              shopStatus.textContent = "Баланс обновлён.";
-            } catch {
-              shopStatus.textContent = "Оплачено! Баланс обновит бот.";
-            }
+            shopStatus.textContent = "Оплачено! Проверяем баланс...";
+            await new Promise(r => setTimeout(r, 1200));
+            await syncBalance();
+            shopStatus.textContent = "Баланс обновлён.";
           } else {
             shopStatus.textContent = `Статус: ${status}`;
           }
         });
       } catch {
-        shopStatus.textContent = "Бэкенд не подключён — для теста в боте работает /buy <число>.";
+        shopStatus.textContent = "Бэкенд не отвечает — проверь API_BASE.";
       }
+    };
+
     renderBal();
     renderHistory();
-    renderPlayers();
+    renderLivePlayers();
+    resetRocketVisual();
+    syncBalance();
+    syncRoundState();
+    setInterval(syncRoundState, 2500);
   </script>
 </body>
 </html>
