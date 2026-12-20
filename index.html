@@ -191,7 +191,37 @@
     .empty-box {
       min-height: 260px; border: 1px dashed var(--border); border-radius: 22px;
       background: var(--card); display: grid; place-items: center; color: var(--muted);
+      padding: 20px; text-align: center;
     }
+
+    .stars-panel {
+      background: linear-gradient(180deg, rgba(48, 44, 102, 0.82), rgba(20, 22, 50, 0.95));
+      border: 1px solid rgba(148, 156, 255, 0.28);
+      border-radius: 24px;
+      padding: 16px;
+    }
+    .amount-box {
+      background: rgba(12, 14, 34, 0.82);
+      border: 1px solid rgba(148, 156, 255, 0.22);
+      border-radius: 20px;
+      padding: 18px 14px;
+      text-align: center;
+    }
+    .amount-caption { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
+    .amount-big { font-size: 36px; font-weight: 800; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .amount-hint { font-size: 12px; color: var(--muted); }
+    #starsSlider { width: 100%; margin-top: 14px; accent-color: #9687ff; cursor: pointer; }
+    .slider-marks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .quick-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; font-size: 14px; font-weight: 700; }
+    .customize-btn { border: 1px solid rgba(148, 156, 255, 0.35); background: rgba(124, 108, 255, 0.24); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .custom-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .custom-row input { flex: 1; border-radius: 12px; border: 1px solid rgba(148, 156, 255, 0.35); background: rgba(12, 14, 34, 0.9); color: #fff; padding: 10px 12px; font-size: 14px; }
+    .apply-btn { border: 0; border-radius: 12px; padding: 0 16px; background: #7c6cff; color: #fff; font-weight: 700; cursor: pointer; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preset-btn { border: 1px solid rgba(148, 156, 255, 0.24); background: rgba(24, 26, 62, 0.9); color: #fff; border-radius: 14px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .preset-btn.active { background: rgba(124, 108, 255, 0.35); border-color: #b4a9ff; }
+    .pay-btn { width: 100%; margin-top: 14px; border: 0; border-radius: 16px; padding: 15px; font-size: 16px; font-weight: 800; color: #fff; background: linear-gradient(90deg, #7f73ff 0%, #a494ff 100%); cursor: pointer; }
+    .status-note { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
 
     .bottom-nav {
       position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
@@ -229,7 +259,7 @@
     <section id="screen-rocket" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span style="font-size:12px;color:var(--muted);">Без КД</span>
+        <span style="font-size:12px;color:var(--muted);">Без КД • +1x / 5с</span>
       </div>
 
       <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
@@ -260,8 +290,39 @@
     </section>
 
     <section id="tab-stars" class="hidden">
-      <div class="empty-box">Пополнение звёздами (подключим сюда)</div>
+      <div class="stars-panel">
+        <div class="amount-box">
+          <div class="amount-caption">AMOUNT IN STARS</div>
+          <div class="amount-big"><span id="starsAmountText">2 000</span> ⭐</div>
+          <div class="amount-hint">Курс: 1 ⭐ = <span id="starsRateText">10</span> монет</div>
+        </div>
+        <input id="starsSlider" type="range" min="0" max="1000" value="750" />
+        <div class="slider-marks">
+          <span>1</span><span>10</span><span>100</span><span>1K</span><span>10K</span>
+        </div>
+        <div class="quick-head">
+          <span>Быстрый выбор суммы</span>
+          <button id="starsCustomizeBtn" class="customize-btn" type="button">✎ Customize</button>
+        </div>
+        <div id="customAmountRow" class="custom-row hidden">
+          <input id="starsCustomInput" type="number" min="1" max="10000" placeholder="1 – 10000" />
+          <button id="starsApplyCustom" class="apply-btn" type="button">Ок</button>
+        </div>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-val="100">100 ⭐</button>
+          <button type="button" class="preset-btn" data-val="250">250 ⭐</button>
+          <button type="button" class="preset-btn" data-val="500">500 ⭐</button>
+          <button type="button" class="preset-btn" data-val="1000">1 000 ⭐</button>
+          <button type="button" class="preset-btn" data-val="2500">2 500 ⭐</button>
+          <button type="button" class="preset-btn" data-val="5000">5 000 ⭐</button>
+        </div>
+        <button id="starsPayBtn" class="pay-btn" type="button">
+          Оплатить <span id="starsPayAmount">2 000</span> ⭐ (+<span id="starsCoinsPreview">20 000</span> монет)
+        </button>
+        <div id="starsStatus" class="status-note"></div>
+      </div>
     </section>
+
     <section id="tab-custom1" class="hidden"><div class="empty-box">Слот 3</div></section>
     <section id="tab-custom2" class="hidden"><div class="empty-box">Слот 4</div></section>
   </main>
@@ -276,6 +337,9 @@
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     tg?.ready(); tg?.expand();
+
+    const SECONDS_PER_X = 5;
+    const COINS_PER_STAR = 10;
 
     let balance = Number(localStorage.getItem("cootup_score") ?? 500);
     let history = JSON.parse(localStorage.getItem("cootup_crash_hist") || '["1.42x","2.85x","1.19x","5.10x","1.74x"]');
@@ -344,12 +408,11 @@
       const tick = (now) => {
         if (!flying) return;
         const sec = (now - startTime) / 1000;
-        mult = Number(Math.pow(1.18 + sec * 0.22, sec * 1.15).toFixed(2));
-        if (mult < 1) mult = 1;
+        mult = Number((1 + sec / SECONDS_PER_X).toFixed(2));
 
         multText.textContent = `${mult.toFixed(2)}x`;
         actionBtn.textContent = `Забрать (${Math.floor(currentBet * mult)})`;
-        setRocketPos(Math.min(1, sec / 6));
+        setRocketPos(Math.min(1, sec / (SECONDS_PER_X * 4)));
 
         if (mult >= crashAt) {
           flying = false;
@@ -381,13 +444,8 @@
     }
 
     actionBtn.addEventListener("click", () => (flying ? cashout() : startFlight()));
-
-    document.querySelectorAll(".q-btn[data-bet]").forEach((b) => {
-      b.addEventListener("click", () => { betInput.value = b.dataset.bet; });
-    });
-    document.getElementById("halfBtn").addEventListener("click", () => {
-      betInput.value = String(Math.max(1, Math.floor(balance / 2)));
-    });
+    document.querySelectorAll(".q-btn[data-bet]").forEach((b) => b.addEventListener("click", () => { betInput.value = b.dataset.bet; }));
+    document.getElementById("halfBtn").addEventListener("click", () => { betInput.value = String(Math.max(1, Math.floor(balance / 2))); });
 
     // Навигация
     const screens = {
@@ -412,6 +470,47 @@
     document.getElementById("backUpgrade").addEventListener("click", () => showScreen("game", "game"));
     document.getElementById("backRocket").addEventListener("click", () => showScreen("game", "game"));
 
+    // Звёзды (тестовое начисление в баланс)
+    const starsSlider = document.getElementById("starsSlider");
+    const starsAmountText = document.getElementById("starsAmountText");
+    const starsPayAmount = document.getElementById("starsPayAmount");
+    const starsCoinsPreview = document.getElementById("starsCoinsPreview");
+    const presetButtons = [...document.querySelectorAll(".preset-btn")];
+    const customizeBtn = document.getElementById("starsCustomizeBtn");
+    const customRow = document.getElementById("customAmountRow");
+    const customInput = document.getElementById("starsCustomInput");
+    const applyCustomBtn = document.getElementById("starsApplyCustom");
+    const payBtn = document.getElementById("starsPayBtn");
+    const starsStatus = document.getElementById("starsStatus");
+
+    let selectedStars = 2000;
+    const fmt = (n) => Number(n).toLocaleString("ru-RU").replace(",", " ");
+    const sliderToStars = (pos) => Math.max(1, Math.min(10000, Math.round(Math.pow(10000, pos / 1000))));
+    const starsToSlider = (val) => Math.round((Math.log10(Math.max(1, Math.min(10000, val))) / 4) * 1000);
+
+    function syncStarsUI(val, syncSlider = true) {
+      selectedStars = Math.max(1, Math.min(10000, Math.round(Number(val) || 1)));
+      const coins = selectedStars * COINS_PER_STAR;
+      starsAmountText.textContent = fmt(selectedStars);
+      starsPayAmount.textContent = fmt(selectedStars);
+      starsCoinsPreview.textContent = fmt(coins);
+      if (syncSlider) starsSlider.value = String(starsToSlider(selectedStars));
+      presetButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.val) === selectedStars));
+    }
+
+    starsSlider.addEventListener("input", () => syncStarsUI(sliderToStars(Number(starsSlider.value)), false));
+    presetButtons.forEach((btn) => btn.addEventListener("click", () => syncStarsUI(Number(btn.dataset.val), true)));
+    customizeBtn.addEventListener("click", () => { customRow.classList.toggle("hidden"); customInput.value = String(selectedStars); customInput.focus(); });
+    applyCustomBtn.addEventListener("click", () => { syncStarsUI(customInput.value, true); customRow.classList.add("hidden"); });
+
+    payBtn.addEventListener("click", () => {
+      const coinsToAdd = selectedStars * COINS_PER_STAR;
+      balance += coinsToAdd;
+      saveBalance();
+      starsStatus.textContent = `Тест: +${fmt(coinsToAdd)} монет (баланс: ${fmt(Math.floor(balance))}).`;
+    });
+
+    syncStarsUI(selectedStars, true);
     saveBalance();
     renderHistory();
   </script>
