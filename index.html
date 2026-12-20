@@ -173,10 +173,6 @@
       background: linear-gradient(90deg, #00d68f, #00a8ff);
       color: #061018;
     }
-    .main-action.locked {
-      opacity: 0.65;
-      cursor: default;
-    }
 
     .neon-menu { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
     .neon-btn {
@@ -262,7 +258,7 @@
     <section id="screen-rocket" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <button id="backRocket" class="back-btn" type="button">← Назад</button>
-        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">LIVE • +1x / 5с • 70% 1x</span>
+        <span id="liveBadge" style="font-size:12px;color:#4dffb5;font-weight:700;">БЕЗ ОЖИДАНИЯ • +1x / 5с • 70% 1x</span>
       </div>
 
       <div id="historyBar" class="history-bar" style="margin-top:10px;"></div>
@@ -270,7 +266,7 @@
       <div class="crash-stage" style="margin-top:10px;">
         <div class="mult-overlay">
           <div id="multText" class="mult-text">1.00x</div>
-          <div id="multSub" class="mult-sub">Прямой эфир</div>
+          <div id="multSub" class="mult-sub">Ставь и запускай сразу</div>
         </div>
         <div id="rocketFlight" class="rocket-flight">
           <div class="rocket-emoji">🚀</div>
@@ -286,7 +282,7 @@
           <button class="q-btn" type="button" data-bet="100">100</button>
           <button class="q-btn" type="button" id="halfBtn">1/2</button>
         </div>
-        <button id="actionBtn" class="main-action" type="button">Поставить на раунд</button>
+        <button id="actionBtn" class="main-action" type="button">Старт</button>
       </div>
     </section>
 
@@ -340,7 +336,6 @@
     tg?.ready(); tg?.expand();
 
     const SECONDS_PER_X = 5;
-    const INTERMISSION_SEC = 5;
     const COINS_PER_STAR = 10;
 
     const CRASH_TABLE = [
@@ -372,16 +367,11 @@
     const betInput = document.getElementById("betInput");
     const actionBtn = document.getElementById("actionBtn");
 
-    // Состояния эфира: "waiting" (ожидание 5с), "flying" (полёт), "crashed" (пауза после краша 5с)
-    let phase = "waiting";
-    let phaseStart = performance.now();
+    let flying = false;
+    let flightStart = performance.now();
     let crashAt = 1.0;
     let mult = 1.0;
-
-    // Ставки игрока
-    let queuedBet = 0;    // ставка, поставленная в окне ожидания
-    let activeBet = 0;    // ставка в текущем полёте
-    let cashedOut = false;
+    let activeBet = 0;
 
     function saveBalance() {
       localStorage.setItem("cootup_score", String(balance));
@@ -419,121 +409,74 @@
       rocketFlight.style.transform = `translate(${x}px, ${-y}px)`;
     }
 
-    function updateActionButton() {
-      actionBtn.classList.remove("cashout", "locked");
-      if (phase === "waiting") {
-        if (queuedBet > 0) {
-          actionBtn.textContent = `Ставка принята: ${queuedBet} (отменить)`;
-        } else {
-          actionBtn.textContent = "Поставить на раунд";
-        }
-      } else if (phase === "flying") {
-        if (activeBet > 0 && !cashedOut) {
-          actionBtn.textContent = `Забрать (${Math.floor(activeBet * mult)})`;
-          actionBtn.classList.add("cashout");
-        } else if (cashedOut) {
-          actionBtn.textContent = "Забрано в этом раунде";
-          actionBtn.classList.add("locked");
-        } else {
-          actionBtn.textContent = "Раунд идёт (зритель)";
-          actionBtn.classList.add("locked");
-        }
+    function syncButton() {
+      actionBtn.classList.remove("cashout");
+      if (flying && activeBet > 0) {
+        actionBtn.textContent = `Забрать (${Math.floor(activeBet * mult)})`;
+        actionBtn.classList.add("cashout");
       } else {
-        actionBtn.textContent = queuedBet > 0 ? `Ставка на след.: ${queuedBet}` : "Ожидание следующего раунда";
-        actionBtn.classList.add("locked");
+        actionBtn.textContent = "Старт";
       }
     }
 
-    function enterWaiting(now) {
-      phase = "waiting";
-      phaseStart = now;
+    function startFlight(betAmount, now) {
+      activeBet = betAmount;
+      flying = true;
+      flightStart = now;
+      crashAt = pickCrashPoint();
       mult = 1.0;
       setRocketPos(0);
       multText.className = "mult-text";
       multText.textContent = "1.00x";
-      updateActionButton();
-    }
-
-    function enterFlying(now) {
-      phase = "flying";
-      phaseStart = now;
-      crashAt = pickCrashPoint();
-      mult = 1.0;
-      activeBet = queuedBet;
-      queuedBet = 0;
-      cashedOut = false;
-      setRocketPos(0);
-      multText.className = "mult-text";
-      multSub.textContent = activeBet > 0 ? `В игре: ${activeBet}` : "Прямой эфир • без ставки";
-      updateActionButton();
-    }
-
-    function enterCrashed(now) {
-      phase = "crashed";
-      phaseStart = now;
-      history.unshift(`${crashAt.toFixed(2)}x`);
-      renderHistory();
-      multText.className = "mult-text crashed";
-      multText.textContent = `${crashAt.toFixed(2)}x`;
-      multSub.textContent = activeBet > 0 && !cashedOut
-        ? `Улетела! Сгорело ${activeBet}`
-        : `Улетела на ${crashAt.toFixed(2)}x`;
-      activeBet = 0;
-      updateActionButton();
+      multSub.textContent = activeBet > 0 ? `В игре: ${activeBet}` : "Ракета летит • жми Старт";
+      syncButton();
     }
 
     function onActionClick() {
-      if (phase === "waiting") {
-        if (queuedBet > 0) {
-          balance += queuedBet;
-          queuedBet = 0;
-          saveBalance();
-          updateActionButton();
-          return;
-        }
-        const bet = Math.floor(Number(betInput.value));
-        if (!bet || bet <= 0 || bet > balance) {
-          multSub.textContent = "Неверная ставка или не хватает баланса";
-          return;
-        }
-        balance -= bet;
-        queuedBet = bet;
-        saveBalance();
-        multSub.textContent = `Ставка ${bet} ждёт старт`;
-        updateActionButton();
-      } else if (phase === "flying" && activeBet > 0 && !cashedOut) {
-        cashedOut = true;
+      const now = performance.now();
+      if (flying && activeBet > 0) {
         const win = Math.floor(activeBet * mult);
         balance += win;
+        activeBet = 0;
         saveBalance();
         multText.className = "mult-text cashed";
         multSub.textContent = `Забрал +${win} (${mult.toFixed(2)}x)`;
-        updateActionButton();
+        syncButton();
+        return;
       }
+
+      const bet = Math.floor(Number(betInput.value));
+      if (!bet || bet <= 0 || bet > balance) {
+        multSub.textContent = "Неверная ставка или не хватает баланса";
+        return;
+      }
+
+      balance -= bet;
+      saveBalance();
+      startFlight(bet, now);
     }
 
     function loop(now) {
-      const elapsed = (now - phaseStart) / 1000;
+      if (!flying) {
+        startFlight(0, now);
+      }
 
-      if (phase === "waiting") {
-        const left = Math.max(0, INTERMISSION_SEC - elapsed);
-        multSub.textContent = `Старт через ${left.toFixed(1)}с`;
-        if (elapsed >= INTERMISSION_SEC) enterFlying(now);
-      } else if (phase === "flying") {
-        mult = Math.min(15.0, Number((1 + elapsed / SECONDS_PER_X).toFixed(2)));
-        multText.textContent = `${mult.toFixed(2)}x`;
-        setRocketPos(Math.min(1, elapsed / (SECONDS_PER_X * 4)));
-        if (activeBet > 0 && !cashedOut) {
-          actionBtn.textContent = `Забрать (${Math.floor(activeBet * mult)})`;
-        }
-        if (mult >= crashAt) enterCrashed(now);
-      } else {
-        const left = Math.max(0, INTERMISSION_SEC - elapsed);
-        if (elapsed >= INTERMISSION_SEC) {
-          enterWaiting(now);
-        } else if (activeBet === 0) {
-          multSub.textContent = `Следующий запуск через ${left.toFixed(1)}с`;
-        }
+      const elapsed = (now - flightStart) / 1000;
+      mult = Math.min(15.0, Number((1 + elapsed / SECONDS_PER_X).toFixed(2)));
+      multText.textContent = `${mult.toFixed(2)}x`;
+      setRocketPos(Math.min(1, elapsed / (SECONDS_PER_X * 4)));
+      syncButton();
+
+      if (mult >= crashAt) {
+        history.unshift(`${crashAt.toFixed(2)}x`);
+        renderHistory();
+        multText.className = "mult-text crashed";
+        multText.textContent = `${crashAt.toFixed(2)}x`;
+        multSub.textContent = activeBet > 0
+          ? `Улетела! Сгорело ${activeBet}`
+          : `Улетела на ${crashAt.toFixed(2)}x`;
+        activeBet = 0;
+        startFlight(0, now);
       }
 
       requestAnimationFrame(loop);
@@ -607,7 +550,7 @@
     syncStarsUI(selectedStars, true);
     saveBalance();
     renderHistory();
-    enterWaiting(performance.now());
+    startFlight(0, performance.now());
     requestAnimationFrame(loop);
   </script>
 </body>
