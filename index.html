@@ -99,14 +99,22 @@
     .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
     .rocket {
       position: absolute;
-      left: 20px;
-      bottom: 24px;
-      font-size: 56px;
-      line-height: 1;
+      left: 14px;
+      bottom: 16px;
+      width: 78px;
+      height: 78px;
       transform: rotate(35deg);
       z-index: 3;
       transition: opacity 0.14s;
-      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
+      filter: drop-shadow(0 8px 18px rgba(192, 38, 211, 0.45));
+    }
+    .rocket .flame {
+      transform-origin: 50px 74px;
+      animation: flicker 0.12s infinite alternate;
+    }
+    @keyframes flicker {
+      from { transform: scaleY(0.88) scaleX(0.95); opacity: 0.9; }
+      to { transform: scaleY(1.18) scaleX(1.06); opacity: 1; }
     }
     .rocket.hide { opacity: 0; }
     .hud {
@@ -271,7 +279,43 @@
 
     <section id="view-game" class="tab-view active">
       <div class="stage" id="stage">
-        <div id="rocket" class="rocket">🚀</div>
+        <div id="rocket" class="rocket">
+          <svg width="78" height="78" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bodyGrad" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFFFFF"/>
+                <stop offset="0.55" stop-color="#DCD6F7"/>
+                <stop offset="1" stop-color="#8B7BB8"/>
+              </linearGradient>
+              <linearGradient id="noseGrad" x1="50" y1="6" x2="50" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FF5E8A"/>
+                <stop offset="1" stop-color="#C026D3"/>
+              </linearGradient>
+              <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#EC4899"/>
+                <stop offset="1" stop-color="#6D28D9"/>
+              </linearGradient>
+              <linearGradient id="flameGrad" x1="50" y1="74" x2="50" y2="98" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFF59D"/>
+                <stop offset="0.45" stop-color="#FF9800"/>
+                <stop offset="1" stop-color="#FF2A6D" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="glassGrad" cx="0.35" cy="0.35" r="0.7">
+                <stop stop-color="#7DF9FF"/>
+                <stop offset="1" stop-color="#1E3A8A"/>
+              </radialGradient>
+            </defs>
+            <path class="flame" d="M41 74 C44 92, 50 98, 50 98 C50 98, 56 92, 59 74 Z" fill="url(#flameGrad)"/>
+            <path d="M31 56 L14 74 L30 70 Z" fill="url(#finGrad)"/>
+            <path d="M69 56 L86 74 L70 70 Z" fill="url(#finGrad)"/>
+            <path d="M50 8 C66 24, 72 46, 68 72 L32 72 C28 46, 34 24, 50 8 Z" fill="url(#bodyGrad)"/>
+            <path d="M50 8 C58 16, 63 24, 66 32 L34 32 C37 24, 42 16, 50 8 Z" fill="url(#noseGrad)"/>
+            <circle cx="50" cy="46" r="10.5" fill="#4C1D95"/>
+            <circle cx="50" cy="46" r="7.5" fill="url(#glassGrad)"/>
+            <circle cx="47.5" cy="43.5" r="2.2" fill="#FFFFFF" fill-opacity="0.85"/>
+            <rect x="40" y="70" width="20" height="5" rx="2" fill="#3B1D6A"/>
+          </svg>
+        </div>
         <canvas id="fx" class="fx"></canvas>
         <div class="hud">
           <div id="mult" class="mult">1.00x</div>
@@ -488,8 +532,6 @@
         cashedRound = rid;
         const win = Math.floor(activeBet * currentMult);
         balance += win; activeBet = 0; saveState();
-        multEl.className = "mult win";
-        subEl.textContent = `Забрал +${win} на ${currentMult.toFixed(2)}x`;
       }
     });
 
@@ -546,10 +588,13 @@
         currentMult = Math.min(live.crash_at, Number((1.0 + elapsed / live.seconds_per_x).toFixed(2)));
         const p = Math.min(1, (currentMult - 1.0) / 2.6);
         rocket.classList.remove("hide");
-        rocket.style.transform = `translate(${p * (rect.width - 125)}px, ${-p * (rect.height - 135)}px) rotate(32deg)`;
-        if (cashedRound !== rid) {
+        rocket.style.transform = `translate(${p * (rect.width - 135)}px, ${-p * (rect.height - 145)}px) rotate(32deg)`;
+        multEl.textContent = `${currentMult.toFixed(2)}x`;
+        if (cashedRound === rid) {
+          multEl.className = "mult win";
+          subEl.textContent = "Выигрыш забран • полёт продолжается";
+        } else {
           multEl.className = "mult";
-          multEl.textContent = `${currentMult.toFixed(2)}x`;
           subEl.textContent = activeBet > 0 && activeRound === rid ? `В полёте: ${activeBet}` : "Ракета летит";
         }
       } else {
